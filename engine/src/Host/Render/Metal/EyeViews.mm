@@ -10,7 +10,8 @@
 
 namespace Host::Render {
 
-FrameStats Renderer::Impl::encodeEyes(const EyeView (&eyes)[2]) {
+FrameStats Renderer::Impl::encodeEyes(const EyeView (&eyes)[2], const Platform::FrameTarget& hud,
+                                      const EyeDrawn& eyeDrawn) {
     FrameStats stats;
     id<MTLCommandBuffer> commandBuffer = (__bridge id<MTLCommandBuffer>)eyes[0].target.commandBuffer.native;
     const u32 width = eyes[0].target.width;
@@ -21,6 +22,7 @@ FrameStats Renderer::Impl::encodeEyes(const EyeView (&eyes)[2]) {
     ++shFrameStamp;
     ensureTargets(width, height);
     collectLightItems();
+    encodeHud(hud);  // before the eyes, which show it
 
     if (!gammaTarget || gammaTarget.width != width || gammaTarget.height != height) {
         MTLTextureDescriptor* descriptor =
@@ -58,6 +60,9 @@ FrameStats Renderer::Impl::encodeEyes(const EyeView (&eyes)[2]) {
         [encoder setFragmentTexture:gammaTarget atIndex:0];
         [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [encoder endEncoding];
+        const f32 aspect = f32(width) / f32(height);
+        eyeDrawn(eye, eyes[eye].camera.projection(aspect, clipNear, clipFar) * eyes[eye].camera.view(),
+                 (__bridge void*)depthRT);
     }
 
     debug.noRemanence = savedRemanence;
@@ -86,13 +91,19 @@ void Renderer::Impl::encodeHud(const Platform::FrameTarget& target) {
         encodeStr(commandBuffer, output, target.width, target.height, display.strViewport, display.rect, nullptr,
                   nullptr);
     }
+
+    id<MTLTexture> image = output.colorAttachments[0].texture;
+    if (image.mipmapLevelCount < 2) return;
+    id<MTLBlitCommandEncoder> blit = [commandBuffer blitCommandEncoder];
+    [blit generateMipmapsForTexture:image];
+    [blit endEncoding];
 }
 
-FrameStats Renderer::drawEyes(FrameSubmission& submission, const EyeView (&eyes)[2], const Platform::FrameTarget& hud) {
+FrameStats Renderer::drawEyes(FrameSubmission& submission, const EyeView (&eyes)[2], const Platform::FrameTarget& hud,
+                              const EyeDrawn& eyeDrawn) {
     const LyN::K3D::RenderGlobalsScope globals(submission.globals);
     impl_->apply(submission);
-    const FrameStats stats = impl_->encodeEyes(eyes);
-    impl_->encodeHud(hud);
+    const FrameStats stats = impl_->encodeEyes(eyes, hud, eyeDrawn);
     if (!submission.capturePath.empty())
         impl_->captureOutput((__bridge id<MTLCommandBuffer>)eyes[0].target.commandBuffer.native,
                              (__bridge MTLRenderPassDescriptor*)eyes[0].target.pass.native, submission.capturePath);

@@ -46,6 +46,14 @@ constexpr Binding kSticks[] = {
     {"right_stick", "/user/hand/right/input/thumbstick"},
 };
 
+// By hand and pose
+constexpr Binding kPoses[] = {
+    {"left_aim", "/user/hand/left/input/aim/pose"},
+    {"left_grip_pose", "/user/hand/left/input/grip/pose"},
+    {"right_aim", "/user/hand/right/input/aim/pose"},
+    {"right_grip_pose", "/user/hand/right/input/grip/pose"},
+};
+
 bool ok(XrResult result, const char* what) {
     if (XR_SUCCEEDED(result)) return true;
     LOG_ERROR("vr: %s failed (%d)", what, int(result));
@@ -86,6 +94,10 @@ bool Controllers::create(XrInstance instance) {
     for (int i = 0; i < kStickCount; ++i)
         if (!make(kSticks[i], XR_ACTION_TYPE_VECTOR2F_INPUT, sticks_[i])) return false;
 
+    static_assert(std::size(kPoses) == size_t(HandPoses::kHandCount) * size_t(kPoseCount));
+    for (int i = 0; i < int(std::size(kPoses)); ++i)
+        if (!make(kPoses[i], XR_ACTION_TYPE_POSE_INPUT, poseActions_[i / kPoseCount][i % kPoseCount])) return false;
+
     XrInteractionProfileSuggestedBinding profile{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
     if (!ok(xrStringToPath(instance, kProfile, &profile.interactionProfile), "xrStringToPath")) return false;
     profile.countSuggestedBindings = u32(suggested.size());
@@ -97,7 +109,49 @@ bool Controllers::attach(XrSession session) {
     XrSessionActionSetsAttachInfo info{XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO};
     info.countActionSets = 1;
     info.actionSets = &set_;
-    return ok(xrAttachSessionActionSets(session, &info), "xrAttachSessionActionSets");
+    if (!ok(xrAttachSessionActionSets(session, &info), "xrAttachSessionActionSets")) return false;
+    for (int hand = 0; hand < HandPoses::kHandCount; ++hand)
+        for (int kind = 0; kind < kPoseCount; ++kind) {
+            XrActionSpaceCreateInfo space{XR_TYPE_ACTION_SPACE_CREATE_INFO};
+            space.action = poseActions_[hand][kind];
+            space.poseInActionSpace.orientation.w = 1;
+            if (!ok(xrCreateActionSpace(session, &space, &poseSpaces_[hand][kind]), "xrCreateActionSpace"))
+                return false;
+        }
+
+    return true;
+}
+
+void Controllers::detach() {
+    for (auto& hand : poseSpaces_)
+        for (XrSpace& space : hand) {
+            if (space) xrDestroySpace(space);
+            space = XR_NULL_HANDLE;
+        }
+}
+
+HandPoses Controllers::poses(XrSpace space, XrTime time) const {
+    constexpr XrSpaceLocationFlags kNeeded =
+        XR_SPACE_LOCATION_ORIENTATION_VALID_BIT | XR_SPACE_LOCATION_POSITION_VALID_BIT;
+    HandPoses poses;
+    for (int hand = 0; hand < HandPoses::kHandCount; ++hand) {
+        const auto locate = [&](PoseKind kind, Pose& pose) {
+            XrSpaceLocation location{XR_TYPE_SPACE_LOCATION};
+            if (!poseSpaces_[hand][kind] || XR_FAILED(xrLocateSpace(poseSpaces_[hand][kind], space, time, &location)) ||
+                (location.locationFlags & kNeeded) != kNeeded)
+                return false;
+            const XrPosef& at = location.pose;
+            pose.position = {at.position.x, at.position.y, at.position.z};
+            pose.orientation[0] = at.orientation.x;
+            pose.orientation[1] = at.orientation.y;
+            pose.orientation[2] = at.orientation.z;
+            pose.orientation[3] = at.orientation.w;
+            return true;
+        };
+        poses.valid[hand] = locate(kAim, poses.aim[hand]) && locate(kGrip, poses.grip[hand]);
+    }
+
+    return poses;
 }
 
 void Controllers::run(bool clicked, XrVector2f& move, ::io::XInputPad& pad) {

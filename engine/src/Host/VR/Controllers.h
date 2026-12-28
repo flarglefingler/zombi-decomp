@@ -3,10 +3,19 @@
 #include <openxr/openxr.h>
 
 #include "Abi/Input.h"
+#include "VR/EyeCamera.h"
 
 // Controllers: the headset's two controllers read through OpenXR as one Xbox pad, whose table the game has
 // (docs/player.md, The pad; the mapping is in docs/after-finishing/vr.md). Ours, not the game's.
 namespace Host::VR {
+
+// Where the two controllers are, in the headset's space
+struct HandPoses {
+    enum Hand { kLeft, kRight, kHandCount };
+    bool valid[kHandCount] = {};
+    Pose aim[kHandCount];   // looks where the controller points
+    Pose grip[kHandCount];  // in the middle of the handle
+};
 
 struct ControllerState {
     ::io::XInputPad pad;  // connected while a controller is tracked
@@ -35,6 +44,10 @@ public:
     // Once a frame, on the session's thread
     ControllerState read(XrSession session);
 
+    // After `read`: the poses in `space` at `time`
+    HandPoses poses(XrSpace space, XrTime time) const;
+    void detach();  // before the session ends
+
 private:
     enum Button { kA, kB, kX, kY, kLeftClick, kRightClick, kMenu, kButtonCount };
     enum Axis { kLeftTrigger, kRightTrigger, kLeftGrip, kRightGrip, kAxisCount };
@@ -44,6 +57,9 @@ private:
     XrAction buttons_[kButtonCount] = {};
     XrAction axes_[kAxisCount] = {};
     XrAction sticks_[kStickCount] = {};
+    enum PoseKind { kAim, kGrip, kPoseCount };
+    XrAction poseActions_[HandPoses::kHandCount][kPoseCount] = {};
+    XrSpace poseSpaces_[HandPoses::kHandCount][kPoseCount] = {};
     u32 packet_ = 0;
 
     // The run: a click of the left stick starts it, and it lasts while the stick is held forward (the game's is a held button)

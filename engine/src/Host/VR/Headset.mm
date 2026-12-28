@@ -25,6 +25,7 @@
 #include "Render/EyeView.h"
 #include "VR/Controllers.h"
 #include "VR/EyeCamera.h"
+#include "VR/EyeOverlay.h"
 
 namespace Host::VR {
 namespace {
@@ -41,6 +42,9 @@ constexpr f32 kHudDistance = 2.0f;               // metres ahead of the eyes, wh
 constexpr f32 kHudPanelWidth = 2.3f;             // 60 degrees wide: the game's 91 would put its corners out of sight
 constexpr f32 kScreenDistance = 2.5f;            // the screen of the menus and the videos, which stands still
 constexpr f32 kScreenWidth = 3.2f;
+constexpr f32 kLaserLength = 12.0f;               // in play; in a menu it ends on the panel
+constexpr f32 kMenuLaserLength = 3.0f;           // beside the panel
+constexpr u8 kTriggerClick = 128;                // the trigger as the mouse's button
 constexpr f32 kSmallestScale = 0.25f;
 constexpr f32 kLargestScale = 2.0f;
 constexpr auto kRetryAfter = std::chrono::seconds(3);  // between two looks for a headset
@@ -62,11 +66,11 @@ Platform::FrameTarget targetOf(id<MTLCommandBuffer> commandBuffer, MTLRenderPass
     return target;
 }
 
-id<MTLTexture> plainImage(id<MTLDevice> device, u32 width, u32 height) {
+id<MTLTexture> plainImage(id<MTLDevice> device, u32 width, u32 height, bool mipmapped = false) {
     MTLTextureDescriptor* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
                                                                                           width:width
                                                                                          height:height
-                                                                                      mipmapped:NO];
+                                                                                      mipmapped:mipmapped];
     descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     descriptor.storageMode = MTLStorageModePrivate;
     return [device newTextureWithDescriptor:descriptor];
@@ -101,6 +105,27 @@ void lookAround(EyePose& eye) {
     eye.orientation[1] = std::sin(halfYaw) * std::cos(halfPitch);
     eye.orientation[2] = -std::sin(halfYaw) * std::sin(halfPitch);
     eye.orientation[3] = std::cos(halfYaw) * std::cos(halfPitch);
+}
+
+// The first level of `from` into `to`
+void copyImage(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> from, id<MTLTexture> to) {
+    id<MTLBlitCommandEncoder> blit = [commandBuffer blitCommandEncoder];
+    [blit copyFromTexture:from
+              sourceSlice:0
+              sourceLevel:0
+             sourceOrigin:MTLOriginMake(0, 0, 0)
+               sourceSize:MTLSizeMake(from.width, from.height, 1)
+                toTexture:to
+         destinationSlice:0
+         destinationLevel:0
+        destinationOrigin:MTLOriginMake(0, 0, 0)];
+    [blit endEncoding];
+}
+
+Pose headOf(const EyePose (&poses)[kEyes]) {
+    Pose head = poses[0];
+    head.position = (poses[0].position + poses[1].position) * 0.5f;
+    return head;
 }
 
 EyePose poseOf(const XrView& view) {
@@ -138,12 +163,10 @@ struct Headset::Impl {
     bool running = false;
     Images eyes[kEyes];
     u32 width = 0, height = 0;
-    Images hud;
-    Images screen;
-    u32 screenWidth = 0, screenHeight = 0;
-    XrPosef stillPose{};
+    Pose stillPose;
     bool stillSet = false;  // placed where the head looked when it came
-    XrSpace headSpace = XR_NULL_HANDLE;
+    std::unique_ptr<EyeOverlay> overlay;
+    id<MTLTexture> hudImage;   // the 2D layers
     id<MTLTexture> flatImage;  // the window's frame, for the screen and the window
     HeadOrigin origin;
     bool originSet = false;
@@ -157,11 +180,16 @@ struct Headset::Impl {
     std::mutex inputMutex;
     HeadLook head;
     ControllerState controls;
+    HandPoses hands;
+    struct Pointer {
+        bool on = false;
+        f32 x = 0, y = 0;            // 0 to 1 across the panel's image, y down
+        u32 width = 0, height = 0;  // the image's
+    } pointer;                       // where the right controller points in a menu
     std::atomic<f32> aimError{0};  // the game thread's, for the report
 
     HeadAim aim;  // the game thread's
     id<MTLTexture> previewImages[kEyes];
-    id<MTLTexture> previewHud;
 
     // The frame rate line
     std::chrono::steady_clock::time_point reportStart{};
@@ -230,20 +258,13 @@ struct Headset::Impl {
         XrReferenceSpaceCreateInfo spaceInfo{XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
         spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
         spaceInfo.poseInReferenceSpace.orientation.w = 1;
-        if (!ok(xrCreateReferenceSpace(session, &spaceInfo, &space), "xrCreateReferenceSpace") || !createHeadSpace() ||
+        if (!ok(xrCreateReferenceSpace(session, &spaceInfo, &space), "xrCreateReferenceSpace") ||
             !controllers.attach(session) || !createImages()) {
             destroySession();
             return false;
         }
 
         return true;
-    }
-
-    bool createHeadSpace() {
-        XrReferenceSpaceCreateInfo info{XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
-        info.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_VIEW;
-        info.poseInReferenceSpace.orientation.w = 1;
-        return ok(xrCreateReferenceSpace(session, &info, &headSpace), "xrCreateReferenceSpace");
     }
 
     bool makeImages(Images& made, u32 imageWidth, u32 imageHeight) {
@@ -328,7 +349,6 @@ struct Headset::Impl {
 
         for (Images& eye : eyes)
             if (!makeImages(eye, width, height)) return false;
-        if (!makeImages(hud, kHudWidth, kHudHeight)) return false;
 
         LOG_INFO("vr: %ux%u per eye", width, height);
         return true;
@@ -336,11 +356,7 @@ struct Headset::Impl {
 
     void destroySession() {
         for (Images& eye : eyes) dropImages(eye);
-        dropImages(hud);
-        dropImages(screen);
-        screenWidth = screenHeight = 0;
-        if (headSpace) xrDestroySpace(headSpace);
-        headSpace = XR_NULL_HANDLE;
+        controllers.detach();
         if (space) xrDestroySpace(space);
         if (session) xrDestroySession(session);
         space = XR_NULL_HANDLE;
@@ -399,7 +415,7 @@ struct Headset::Impl {
 
     void drawEyes(Render::Renderer& renderer, Render::FrameSubmission& submission, const EyePose (&poses)[kEyes],
                   f32 heading, id<MTLCommandBuffer> commandBuffer, id<MTLTexture> const (&images)[kEyes],
-                  id<MTLTexture> hudImage, Render::FrameStats& stats) {
+                  const HandPoses& held, Render::FrameStats& stats) {
         if (!originSet) {
             origin = headOriginOf(poses[0], poses[1]);
             originSet = true;
@@ -419,13 +435,82 @@ struct Headset::Impl {
             views[eye].target = targetOf(commandBuffer, passes[eye], u32(images[eye].width), u32(images[eye].height));
         }
 
-        stats = renderer.drawEyes(
-            submission, views, targetOf(commandBuffer, passInto(hudImage), u32(hudImage.width), u32(hudImage.height)));
+        if (!hudImage) hudImage = plainImage(commandBuffer.device, kHudWidth, kHudHeight, true);
+        if (!menu) stillSet = false;
+        const OverlayFrame over = overlayFrame(hudImage, headOf(poses), held, menu, [&](const Pose& pose) {
+            return placeInGame(submission.camera.position, heading, pose, origin);
+        });
+        stats = renderer.drawEyes(submission, views, targetOf(commandBuffer, passInto(hudImage), kHudWidth, kHudHeight),
+                                  [&](int eye, const Gear::Mat4& viewProjection, void* depth) {
+                                      // In a menu nothing of the level hides the hands
+                                      drawOver(commandBuffer, images[eye], menu ? nil : (__bridge id<MTLTexture>)depth,
+                                               viewProjection, views[eye].camera.position, over);
+                                  });
         [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer> done) {
           gpuMicroseconds += u64((done.GPUEndTime - done.GPUStartTime) * 1e6);
           ++gpuFrames;
         }];
         report();
+    }
+
+    void drawOver(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> image, id<MTLTexture> depth,
+                  const Gear::Mat4& viewProjection, Gear::Vec3 eye, const OverlayFrame& frame) {
+        if (!overlay) overlay = EyeOverlay::create(commandBuffer.device);
+        if (overlay) overlay->draw(commandBuffer, image, depth, viewProjection, eye, frame);
+    }
+
+    // The panel (still in a menu, else ahead of the head), the controllers and the laser, set in the eyes' world by `place`;
+    // and where the laser meets a menu
+    template <class Place>
+    OverlayFrame overlayFrame(id<MTLTexture> image, const Pose& headPose, const HandPoses& held, bool still,
+                              const Place& place) {
+        OverlayFrame frame;
+        const f32 heightOverWidth = f32(image.height) / f32(image.width);
+        frame.panel = image;
+        frame.panelWidth = still ? kScreenWidth : kHudPanelWidth;
+        frame.panelHeight = frame.panelWidth * heightOverWidth;
+        if (still) {
+            if (!stillSet) placeStill(headPose);
+            frame.panelPlace = place(stillPose);
+        } else {
+            frame.panelPlace = place(headPose);
+            for (int axis = 0; axis < 3; ++axis)
+                frame.panelPlace.m[12 + axis] += frame.panelPlace.m[4 + axis] * kHudDistance;
+        }
+
+        for (int hand = 0; hand < HandPoses::kHandCount; ++hand) {
+            if (!held.valid[hand]) continue;
+            Pose pose = held.aim[hand];
+            pose.position = held.grip[hand].position;
+            frame.controllers[hand] = {true, place(pose)};
+        }
+
+        Pointer found;
+        if (held.valid[HandPoses::kRight]) {
+            const Gear::Mat4 aimed = place(held.aim[HandPoses::kRight]);
+            const Gear::Vec3 from{aimed.m[12], aimed.m[13], aimed.m[14]};
+            const Gear::Vec3 along{aimed.m[4], aimed.m[5], aimed.m[6]};
+            f32 length = still ? kMenuLaserLength : kLaserLength;
+            if (still) {
+                const Gear::Mat4 toPanel = frame.panelPlace.inverse() * aimed;
+                const f32 distance = -toPanel.m[13] / toPanel.m[5];
+                found.x = 0.5f + (toPanel.m[12] + toPanel.m[4] * distance) / frame.panelWidth;
+                found.y = 0.5f - (toPanel.m[14] + toPanel.m[6] * distance) / frame.panelHeight;
+                found.on =
+                    toPanel.m[5] > 0 && distance > 0 && found.x >= 0 && found.x <= 1 && found.y >= 0 && found.y <= 1;
+                found.width = u32(image.width);
+                found.height = u32(image.height);
+                if (found.on) length = distance;
+            }
+
+            frame.laser = true;
+            frame.laserFrom = from;
+            frame.laserTo = from + along * length;
+        }
+
+        const std::lock_guard<std::mutex> lock(inputMutex);
+        pointer = found;
+        return frame;
     }
 
     // The frame rate and the GPU's time every few seconds, in the log
@@ -452,6 +537,8 @@ struct Headset::Impl {
         const std::lock_guard<std::mutex> lock(inputMutex);
         head.valid = false;
         controls = {};
+        hands = {};
+        pointer = {};
     }
 
     bool drawPreview(Render::Renderer& renderer, Render::FrameSubmission& submission, f32 heading,
@@ -467,8 +554,6 @@ struct Headset::Impl {
                     image = plainImage(commandBuffer.device, eyeWidth, target.height);
                 }
 
-                if (!previewHud) previewHud = plainImage(commandBuffer.device, kHudWidth, kHudHeight);
-
                 EyePose poses[kEyes];
                 const f32 tanVertical = f32(target.height) / f32(eyeWidth);
                 for (int eye = 0; eye < kEyes; ++eye) {
@@ -483,7 +568,7 @@ struct Headset::Impl {
 
                 const std::string capture = std::move(submission.capturePath);
                 submission.capturePath.clear();
-                drawEyes(renderer, submission, poses, heading, commandBuffer, previewImages, previewHud, stats);
+                drawEyes(renderer, submission, poses, heading, commandBuffer, previewImages, previewHands(), stats);
                 id<MTLBlitCommandEncoder> blit = [commandBuffer blitCommandEncoder];
                 for (int eye = 0; eye < kEyes; ++eye)
                     [blit copyFromTexture:previewImages[eye]
@@ -496,13 +581,25 @@ struct Headset::Impl {
                          destinationLevel:0
                         destinationOrigin:MTLOriginMake(eye * eyeWidth, 0, 0)];
                 [blit endEncoding];
-                if (!capture.empty()) {
-                    renderer.captureOutput(target, capture);
-                    renderer.captureOutput(targetOf(commandBuffer, passInto(previewHud), kHudWidth, kHudHeight),
-                                           capture + ".hud.png");
-                }
+                if (!capture.empty()) renderer.captureOutput(target, capture);
             },
             true);
+    }
+
+    // The preview's hands: held out ahead, the right one a little turned
+    static HandPoses previewHands() {
+        HandPoses held;
+        for (int hand = 0; hand < HandPoses::kHandCount; ++hand) {
+            const f32 side = hand == HandPoses::kLeft ? -1.0f : 1.0f;
+            held.valid[hand] = true;
+            held.aim[hand].position = {side * 0.17f, -0.2f, -0.5f};
+            held.aim[hand].orientation[1] = 0.12f * side;
+            held.aim[hand].orientation[3] = std::sqrt(1.0f - 0.12f * 0.12f);
+            held.grip[hand] = held.aim[hand];
+            held.grip[hand].position.y -= 0.04f;
+        }
+
+        return held;
     }
 
     bool drawHeadset(Render::Renderer& renderer, Render::FrameSubmission& submission, bool scene, f32 heading,
@@ -522,32 +619,26 @@ struct Headset::Impl {
             if (read.pad.connected != controls.pad.connected)
                 LOG_INFO("vr: controllers %s", read.pad.connected ? "on" : "off");
             controls = read;
+            hands = controllers.poses(space, frame.predictedDisplayTime);
         }
 
         XrCompositionLayerProjectionView layers[kEyes] = {{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW},
                                                           {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
         XrView views[kEyes] = {{XR_TYPE_VIEW}, {XR_TYPE_VIEW}};
         const bool seen = locateViews(frame.predictedDisplayTime, views) && frame.shouldRender;
-        XrCompositionLayerQuad panel{XR_TYPE_COMPOSITION_LAYER_QUAD};
-        bool drawn = false, shown = false;
-        if (scene) {
-            drawn = shown = seen && drawViews(renderer, submission, views, heading, layers, panel, stats);
-        } else {
-            drawn = drawScreen(renderer, submission, seen, views, layers, panel, shown, stats);
-        }
+        const bool drawn = seen && (scene ? drawViews(renderer, submission, views, heading, layers, stats)
+                                          : drawScreen(renderer, submission, views, layers, stats));
 
         XrCompositionLayerProjection projection{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
         projection.space = space;
         projection.viewCount = kEyes;
         projection.views = layers;
-        const XrCompositionLayerBaseHeader* both[] = {
-            reinterpret_cast<const XrCompositionLayerBaseHeader*>(&projection),
-            reinterpret_cast<const XrCompositionLayerBaseHeader*>(&panel)};
+        const auto* layer = reinterpret_cast<const XrCompositionLayerBaseHeader*>(&projection);
         XrFrameEndInfo end{XR_TYPE_FRAME_END_INFO};
         end.displayTime = frame.predictedDisplayTime;
         end.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
-        end.layerCount = shown ? 2 : 0;
-        end.layers = shown ? both : nullptr;
+        end.layerCount = drawn ? 1 : 0;
+        end.layers = drawn ? &layer : nullptr;
         ok(xrEndFrame(session, &end), "xrEndFrame");
         return drawn;
     }
@@ -563,22 +654,18 @@ struct Headset::Impl {
                (state.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT);
     }
 
-    // Both eyes' images and `other`'s, or none
-    bool acquireAll(id<MTLTexture> __strong (&images)[kEyes], Images& other, id<MTLTexture> __strong& otherImage) {
+    bool acquireEyes(id<MTLTexture> __strong (&images)[kEyes]) {
         images[0] = acquire(eyes[0]);
         images[1] = acquire(eyes[1]);
-        otherImage = acquire(other);
-        if (images[0] && images[1] && otherImage) return true;
+        if (images[0] && images[1]) return true;
         if (images[0]) release(eyes[0]);
         if (images[1]) release(eyes[1]);
-        if (otherImage) release(other);
         return false;
     }
 
-    void releaseAll(Images& other) {
+    void releaseEyes() {
         release(eyes[0]);
         release(eyes[1]);
-        release(other);
     }
 
     void projectionOf(const XrView (&views)[kEyes], XrCompositionLayerProjectionView (&layers)[kEyes]) {
@@ -590,105 +677,73 @@ struct Headset::Impl {
         }
     }
 
-    // A menu's panel or the screen: it stays where the head looked when it came
-    void placeStill(const XrView (&views)[kEyes], XrCompositionLayerQuad& panel, f32 heightOverWidth) {
-        if (!stillSet) {
-            const HeadOrigin head = headOriginOf(poseOf(views[0]), poseOf(views[1]));
-            stillPose = {};
-            stillPose.orientation.y = std::sin(head.yaw * 0.5f);
-            stillPose.orientation.w = std::cos(head.yaw * 0.5f);
-            stillPose.position = {head.position.x - std::sin(head.yaw) * kScreenDistance, head.position.y,
-                                  head.position.z - std::cos(head.yaw) * kScreenDistance};
-            stillSet = true;
-        }
-
-        panel.space = space;
-        panel.pose = stillPose;
-        panel.size = {kScreenWidth, kScreenWidth * heightOverWidth};
+    // A menu's panel or the screen stays where the head looked when it came
+    void placeStill(const Pose& headPose) {
+        const EyePose looking{headPose};
+        const f32 yaw = headOriginOf(looking, looking).yaw;
+        stillPose = {};
+        stillPose.orientation[1] = std::sin(yaw * 0.5f);
+        stillPose.orientation[3] = std::cos(yaw * 0.5f);
+        stillPose.position = headPose.position - Gear::Vec3{std::sin(yaw), 0, std::cos(yaw)} * kScreenDistance;
+        stillSet = true;
     }
 
     bool drawViews(Render::Renderer& renderer, Render::FrameSubmission& submission, const XrView (&views)[kEyes],
-                   f32 heading, XrCompositionLayerProjectionView (&layers)[kEyes], XrCompositionLayerQuad& panel,
-                   Render::FrameStats& stats) {
+                   f32 heading, XrCompositionLayerProjectionView (&layers)[kEyes], Render::FrameStats& stats) {
         id<MTLTexture> images[kEyes];
-        id<MTLTexture> hudImage;
-        if (!acquireAll(images, hud, hudImage)) return false;
-
+        if (!acquireEyes(images)) return false;
         const EyePose poses[kEyes] = {poseOf(views[0]), poseOf(views[1])};
         projectionOf(views, layers);
         id<MTLCommandBuffer> commandBuffer = [Platform::windowQueue() commandBuffer];
-        drawEyes(renderer, submission, poses, heading, commandBuffer, images, hudImage, stats);
+        drawEyes(renderer, submission, poses, heading, commandBuffer, images, hands, stats);
         [commandBuffer commit];  // before the images go back: the runtime orders its reads after the work committed
-        releaseAll(hud);
-
-        panel.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
-        panel.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
-        panel.subImage.swapchain = hud.swapchain;
-        panel.subImage.imageRect = {{0, 0}, {i32(kHudWidth), i32(kHudHeight)}};
-        if (menu) {
-            placeStill(views, panel, f32(kHudHeight) / f32(kHudWidth));
-        } else {
-            stillSet = false;
-            panel.space = headSpace;
-            panel.pose.orientation.w = 1;
-            panel.pose.position.z = -kHudDistance;
-            panel.size = {kHudPanelWidth, kHudPanelWidth * kHudHeight / kHudWidth};
-        }
-
+        releaseEyes();
         return true;
     }
 
     // The frames without a 3D view (the menus, the loading, the videos): the window's picture on a screen in the dark, and
-    // in the window. True when the submission was drawn; `shown` when the headset shows it
-    bool drawScreen(Render::Renderer& renderer, Render::FrameSubmission& submission, bool seen,
-                    const XrView (&views)[kEyes], XrCompositionLayerProjectionView (&layers)[kEyes],
-                    XrCompositionLayerQuad& panel, bool& shown, Render::FrameStats& stats) {
+    // in the window
+    bool drawScreen(Render::Renderer& renderer, Render::FrameSubmission& submission, const XrView (&views)[kEyes],
+                    XrCompositionLayerProjectionView (&layers)[kEyes], Render::FrameStats& stats) {
         const u32 frameWidth = submission.width, frameHeight = submission.height;
-        if (!seen || !frameWidth || !frameHeight) return false;
-        if (screenWidth != frameWidth || screenHeight != frameHeight) {
-            dropImages(screen);
-            screenWidth = screenHeight = 0;
-            if (!makeImages(screen, frameWidth, frameHeight)) return false;
-            screenWidth = frameWidth;
-            screenHeight = frameHeight;
-            flatImage = plainImage(Platform::windowQueue().device, frameWidth, frameHeight);
-        }
-
         id<MTLTexture> images[kEyes];
-        id<MTLTexture> screenImage;
-        if (!acquireAll(images, screen, screenImage)) return false;
+        if (!frameWidth || !frameHeight || !acquireEyes(images)) return false;
+        if (!flatImage || flatImage.width != frameWidth || flatImage.height != frameHeight)
+            flatImage = plainImage(Platform::windowQueue().device, frameWidth, frameHeight, true);
 
         id<MTLCommandBuffer> commandBuffer = [Platform::windowQueue() commandBuffer];
-        for (id<MTLTexture> image : images) {
-            MTLRenderPassDescriptor* dark = passInto(image);
+        stats = renderer.draw(submission, targetOf(commandBuffer, passInto(flatImage), frameWidth, frameHeight));
+        id<MTLBlitCommandEncoder> blit = [commandBuffer blitCommandEncoder];
+        [blit generateMipmapsForTexture:flatImage];
+        [blit endEncoding];
+
+        // The headset's own space stands for the game's world
+        constexpr f32 kNear = 0.05f, kFar = 50.0f;
+        const EyePose poses[kEyes] = {poseOf(views[0]), poseOf(views[1])};
+        const HeadOrigin still{};
+        const OverlayFrame over = overlayFrame(flatImage, headOf(poses), hands, true,
+                                               [&](const Pose& pose) { return placeInGame({}, 0, pose, still); });
+        for (int eye = 0; eye < kEyes; ++eye) {
+            MTLRenderPassDescriptor* dark = passInto(images[eye]);
             dark.colorAttachments[0].loadAction = MTLLoadActionClear;
             dark.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
             [[commandBuffer renderCommandEncoderWithDescriptor:dark] endEncoding];
+            const Render::Camera camera = eyeCamera({}, 0, poses[eye], still);
+            drawOver(commandBuffer, images[eye], nil, camera.projection(camera.aspect, kNear, kFar) * camera.view(),
+                     camera.position, over);
         }
 
-        stats = renderer.draw(submission, targetOf(commandBuffer, passInto(flatImage), frameWidth, frameHeight));
-        id<MTLBlitCommandEncoder> blit = [commandBuffer blitCommandEncoder];
-        [blit copyFromTexture:flatImage toTexture:screenImage];
-        [blit endEncoding];
         [commandBuffer commit];
-        releaseAll(screen);
+        releaseEyes();
         Platform::drawFrame(
             frameWidth, frameHeight,
             [&](const Platform::FrameTarget& target) {
-                id<MTLCommandBuffer> window = (__bridge id<MTLCommandBuffer>)target.commandBuffer.native;
                 MTLRenderPassDescriptor* pass = (__bridge MTLRenderPassDescriptor*)target.pass.native;
-                id<MTLBlitCommandEncoder> copy = [window blitCommandEncoder];
-                [copy copyFromTexture:flatImage toTexture:pass.colorAttachments[0].texture];
-                [copy endEncoding];
+                copyImage((__bridge id<MTLCommandBuffer>)target.commandBuffer.native, flatImage,
+                          pass.colorAttachments[0].texture);
             },
             true);
-
         projectionOf(views, layers);
-        placeStill(views, panel, f32(frameHeight) / f32(frameWidth));
-        panel.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
-        panel.subImage.swapchain = screen.swapchain;
-        panel.subImage.imageRect = {{0, 0}, {i32(frameWidth), i32(frameHeight)}};
-        shown = true;
         return true;
     }
 };
@@ -708,8 +763,10 @@ std::unique_ptr<Headset> Headset::create() {
 void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
     HeadLook head;
     ControllerState controls;
+    Impl::Pointer pointer;
     {
         const std::lock_guard<std::mutex> lock(impl_->inputMutex);
+        pointer = impl_->pointer;
         head = impl_->head;
         controls = impl_->controls;
     }
@@ -718,6 +775,14 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
     // The headset is the game's display: it does not pause when the Mac's window is not the active one
     input.windowActive = true;
     if (controls.pad.connected) input.pads[0] = impl_->padMap.pad(controls, game.menu);
+
+    // In a menu the right controller is the mouse: its trigger clicks where it points
+    if (game.menu && pointer.on) {
+        LyN::Input::pointerInWindow(pointer.x * f32(pointer.width), pointer.y * f32(pointer.height), i32(pointer.width),
+                                    i32(pointer.height), input.pointerX, input.pointerY);
+        if (controls.pad.rightTrigger > kTriggerClick) input.mouseButtons |= 1;
+        input.pads[0].rightTrigger = 0;
+    }
 
     const f32 turnStick =
         !game.menu && std::fabs(controls.rightX) > std::fabs(controls.rightY) ? controls.rightX : 0.0f;

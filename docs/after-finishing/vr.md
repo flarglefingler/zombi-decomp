@@ -42,7 +42,9 @@ The two controllers are the game's first Xbox pad ([player.md](../player.md), Th
 | A, B, X, Y | the same | use, secondary, reload, scan |
 | Menu | Start | pause |
 
-In a menu the right stick is the pad's right stick and the whole D-pad, and does not turn the view; the right grip is RB, so the grips turn the inventory's pages, and B closes it. A menu is told by the cursor: the gamecode centres it in play and frees it for a menu.
+In a menu the right controller is the mouse: the game's cursor goes where its laser meets the panel, and the trigger is the left button. Off the panel the trigger is RT again. The right stick is the pad's right stick and the whole D-pad, and does not turn the view; the right grip is RB, so the grips turn the inventory's pages, and B closes it. A menu is told by the cursor: the gamecode centres it in play and frees it for a menu.
+
+Both controllers are drawn where the hands are (`EyeOverlay`), half transparent and with light of their own so that they show in the dark, with a laser from the right one along its aim. The level hides them in play, nothing does in a menu. The headset's grip pose is taken as the middle of the art's handle [I].
 
 The game's U-turn (RB) has no button: it swings the camera for 0.4 s. The holsters (D-pad left and right) have none either.
 
@@ -62,10 +64,10 @@ The game always counts as the active window in a `ZD_VR` run: it does not pause 
 
 ## The HUD, the menus and the videos
 
-- In play the 2D layers (FIRe, STR) are drawn once on a transparent 1600x900 image, which the runtime shows as a panel (an OpenXR quad layer) 2 m ahead of the eyes, 60 degrees wide, that goes with the head. Its colours are premultiplied: FIRe's blend states write what they cover to the alpha in a `ZD_VR` build.
+- In play the 2D layers (FIRe, STR) are drawn once on a transparent 1600x900 image, which `EyeOverlay` draws over each eye as a panel 2 m ahead of the eyes, 60 degrees wide, that goes with the head. Its colours are premultiplied: FIRe's blend states write what they cover to the alpha in a `ZD_VR` build.
 - In a menu the panel stands still where the head looked when it opened.
 - A frame without a 3D view (the front end, the loading, the videos) is the window's whole picture on a still screen in the dark, 2.5 m away.
-- `ZD_VR=preview` and `look` draw the HUD's image but do not show it; a capture writes it beside the eyes' (`.hud.png`).
+- `ZD_VR=preview` and `look` show the panel too, and two hands held out ahead.
 
 ## What is left out in an eye
 
@@ -76,6 +78,8 @@ The game always counts as the active window in a `ZD_VR` run: it does not pause 
 
 ## Seen working
 
+The controllers, the laser and the menus' pointer: in the preview only (the cursor lands under the laser, a click on RESUME closes the pause), not yet on the headset.
+
 2026-12-28, a Quest 2 over USB from an M4 MacBook Air, the Safe House standing still with the torch on: 72 frames a second (the headset's rate), about 10 ms of GPU time a frame for both eyes at 1512x1680 each. Not measured: a long session, combat, the outdoor levels.
 
 ## Not done
@@ -83,4 +87,4 @@ The game always counts as the active window in a `ZD_VR` run: it does not pause 
 - The minimap's 3D view on the HUD's panel. The multiply and darken blend modes of FIRe have no meaning over a transparent image.
 - Aiming with the hands: the weapon follows the head. The controllers do not rumble.
 - The recoil's lasting kick: the aim goes back to the head's direction by itself.
-- The pointer in the menus, and the looks of the ladder and the mounted weapons, which read the mouse in their own ways (not tried).
+- The looks of the ladder and the mounted weapons, which read the mouse in their own ways (not tried).

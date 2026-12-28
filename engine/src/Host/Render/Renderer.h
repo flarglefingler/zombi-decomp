@@ -52,6 +52,9 @@ namespace Host::Render {
 
 #ifdef ZD_VR
 struct EyeView;
+
+// Called once an eye is drawn, with its projection times its view and its depth (an id<MTLTexture>, free to write over)
+using EyeDrawn = std::function<void(int eye, const Gear::Mat4& viewProjection, void* depth)>;
 #endif
 
 struct FrameStats {
@@ -257,7 +260,8 @@ public:
 #ifdef ZD_VR
     // The frame's 3D view drawn once per eye of a headset, without its 2D layers (Render/Metal/EyeViews.mm); the caller
     // commits the eyes' command buffer. A capture request writes the left eye
-    FrameStats drawEyes(FrameSubmission& submission, const EyeView (&eyes)[2], const Platform::FrameTarget& hud);
+    FrameStats drawEyes(FrameSubmission& submission, const EyeView (&eyes)[2], const Platform::FrameTarget& hud,
+                        const EyeDrawn& eyeDrawn);
 #endif
 
     // draw into an offscreen target as the window's frame is (three in flight, no present): with `submission.capturePath`

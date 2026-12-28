@@ -21,6 +21,21 @@ Gear::Vec3 turn(Gear::Vec3 v, f32 angle) {
     return {cosine * v.x + sine * v.z, v.y, cosine * v.z - sine * v.x};
 }
 
+// The headset's axes (x right, y up, -z ahead) on the game's (Z up)
+struct ToGame {
+    f32 originYaw;
+    Gear::Vec3 forward, right;
+
+    ToGame(f32 heading, const HeadOrigin& origin)
+        : originYaw(origin.yaw), forward{std::cos(heading), std::sin(heading), 0},
+          right{std::sin(heading), -std::cos(heading), 0} {}
+
+    Gear::Vec3 operator()(Gear::Vec3 v) const {
+        const Gear::Vec3 level = turn(v, -originYaw);
+        return right * level.x + Gear::Vec3{0, 0, level.y} + forward * -level.z;
+    }
+};
+
 Gear::Vec3 headForward(const EyePose& left, const EyePose& right) {
     return rotate(left.orientation, {0, 0, -1}) + rotate(right.orientation, {0, 0, -1});
 }
@@ -46,16 +61,23 @@ void turnAroundHead(HeadOrigin& origin, const EyePose& left, const EyePose& righ
     origin.position = head - turn(head - origin.position, -angle);
 }
 
+Gear::Mat4 placeInGame(Gear::Vec3 at, f32 heading, const Pose& pose, const HeadOrigin& origin) {
+    const ToGame toGame(heading, origin);
+    const Gear::Vec3 columns[4] = {
+        toGame(rotate(pose.orientation, {1, 0, 0})), toGame(rotate(pose.orientation, {0, 0, -1})),
+        toGame(rotate(pose.orientation, {0, 1, 0})), at + toGame(pose.position - origin.position)};
+    Gear::Mat4 place;
+    for (int column = 0; column < 4; ++column) {
+        place.m[column * 4] = columns[column].x;
+        place.m[column * 4 + 1] = columns[column].y;
+        place.m[column * 4 + 2] = columns[column].z;
+    }
+
+    return place;
+}
+
 Render::Camera eyeCamera(const Render::Camera& game, f32 heading, const EyePose& eye, const HeadOrigin& origin) {
-    const Gear::Vec3 forward{std::cos(heading), std::sin(heading), 0};
-    const Gear::Vec3 right{std::sin(heading), -std::cos(heading), 0};
-
-    // The headset's axes (x right, y up, -z ahead) on the game's (Z up)
-    const auto toGame = [&](Gear::Vec3 v) {
-        const Gear::Vec3 level = turn(v, -origin.yaw);
-        return right * level.x + Gear::Vec3{0, 0, level.y} + forward * -level.z;
-    };
-
+    const ToGame toGame(heading, origin);
     Render::Camera camera = game;
     camera.position = game.position + toGame(eye.position - origin.position);
     camera.look = toGame(rotate(eye.orientation, {0, 0, -1}));

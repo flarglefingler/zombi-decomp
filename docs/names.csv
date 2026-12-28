@@ -19193,3 +19193,13 @@ type,Host::VR::HeadAim,,Axis,engine/src/Host/VR/HeadAim.h,,,invented,struct,"add
 type,Host::VR,,ControllerState,engine/src/Host/VR/Controllers.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,Controllers,engine/src/Host/VR/Controllers.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,PadMap,engine/src/Host/VR/Controllers.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR,,Pose,engine/src/Host/VR/EyeCamera.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR,,HandPoses,engine/src/Host/VR/Controllers.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR::HandPoses,,Hand,engine/src/Host/VR/Controllers.h,,,invented,enum,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR::Controllers,,PoseKind,engine/src/Host/VR/Controllers.h,,,invented,enum,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR,,EyeOverlay,engine/src/Host/VR/EyeOverlay.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR::EyeOverlay,,Impl,engine/src/Host/VR/EyeOverlay.mm,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR,,OverlayFrame,engine/src/Host/VR/EyeOverlay.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR::OverlayFrame,,Controller,engine/src/Host/VR/EyeOverlay.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR::Headset::Impl,,Pointer,engine/src/Host/VR/Headset.mm,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::Render,,EyeDrawn,engine/src/Host/Render/Renderer.h,,,invented,using,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied

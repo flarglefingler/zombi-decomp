@@ -5,11 +5,14 @@
 // The eyes' cameras: a headset's eye pose set on the game's camera (docs/after-finishing/vr.md). Ours, not the game's.
 namespace Host::VR {
 
-// An eye as the headset gives it: metres and a unit quaternion in the headset's space (x right, y up, looking along -z),
-// and the tangents of its field of view's four sides (left and down are negative)
-struct EyePose {
+// A place in the headset's space (x right, y up, looking along -z): metres and a unit quaternion
+struct Pose {
     Gear::Vec3 position;
     f32 orientation[4] = {0, 0, 0, 1};  // x, y, z, w
+};
+
+// An eye as the headset gives it, and the tangents of its field of view's four sides (left and down are negative)
+struct EyePose : Pose {
     f32 tanLeft = -1, tanRight = 1, tanUp = 1, tanDown = -1;
 };
 
@@ -26,6 +29,9 @@ void headAngles(const EyePose& left, const EyePose& right, const HeadOrigin& ori
 
 // The origin moved for a view turned by `angle`, so that it turns around the head and not around the origin
 void turnAroundHead(HeadOrigin& origin, const EyePose& left, const EyePose& right, f32 angle);
+
+// A pose in the game's world, for the game camera's place `at`: a matrix whose axes are right, ahead and up
+Gear::Mat4 placeInGame(Gear::Vec3 at, f32 heading, const Pose& pose, const HeadOrigin& origin);
 
 // The game's camera seen from an eye. The game gives the place; the head gives the direction, from the game heading `heading`
 // that the origin looks along (HeadAim). The game's own pitch and roll are left out: the horizon stays level. The game's field of view stays in `gameFovY` and `gameAspect`, so

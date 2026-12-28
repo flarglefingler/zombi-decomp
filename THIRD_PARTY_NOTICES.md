@@ -19,6 +19,9 @@ The linked source archive includes the GNU LGPL 2.1 or later license.
 Builds with `ZD_VR` link the Khronos [OpenXR loader 1.1.67](https://github.com/KhronosGroup/OpenXR-SDK/releases/tag/release-1.1.67),
 used under the Apache License 2.0 (`LICENSE` in the source archive).
 
+They also show Meta's Quest 2 Touch controllers (`engine/assets/vr`, converted from the Oculus controller art). Meta allows
+that art solely to refer to the product in a video game or VR experience, without implying a partnership, and provides it as is.
+
 ## Linux cross-compilation
 
 `tools/linux_cross_sysroot.sh` uses Debian 12 packages to build for Linux from macOS.
