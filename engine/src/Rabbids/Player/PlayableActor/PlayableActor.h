@@ -362,6 +362,12 @@ public:
     // vt+0x1D4 (0x100E5A00): the weapon in hand
     Weapon_Entity* weaponInHand() const;
     Weapon_Entity* weaponInUse() const { return weaponInUse_; }  // +0xDE0
+#ifdef ZD_VR
+    // The weapon in the player's own hand (PlayableActorHand.cpp), once the camera has its place for the frame
+    void handUpdate(f32 dt);
+    bool handWeapon() const { return handWeapon_; }
+    bool handSwinging() const { return handSwinging_; }
+#endif
 
     // 0x100E1EC0 / 0x100E1EF0: rain channels and emitters on the held weapon.
     void weatherWeaponSet(bool exposed, i32 weatherState);
@@ -1077,6 +1083,15 @@ private:
 
     // The weapons
     void weaponAimUpdate(f32 dt);  // 0x100E6DF0
+#ifdef ZD_VR
+    void handArmsHide(bool hidden);
+    void handGunPlace(Weapon_Entity& weapon, Gear::Vec3 grip);
+    void handSwing(Weapon_Entity& weapon, const Gear::Mat4& grip, Gear::Vec3 eye, f32 dt);
+    Gear::Mat4 handAim_;
+    Gear::Vec3 handTip_;
+    f32 handSpeed_ = 0;
+    bool handWeapon_ = false, handSwinging_ = false, handArmsHidden_ = false;
+#endif
     void reloadRequestUpdate(f32 dt);  // 0x100E6DF0's reload part
 
     f32 m_Delay_AutoReload = 0.5f;  // +0x90C m_Delay_AutoReload

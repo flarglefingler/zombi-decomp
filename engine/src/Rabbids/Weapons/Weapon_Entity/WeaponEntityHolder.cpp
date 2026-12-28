@@ -112,7 +112,12 @@ void Weapon_Entity::crosshairCheck(f32 dt) {
     // (0x10288BC0), the current crosshair hidden for an owner with a game player; else the update
     // (the DLL reads the owner's +0x328 without checking the owner: [I] here nothing without one)
     const GameManager* gameManager = GameManager::instance();
-    if (!gameManager || !gameManager->crosshairShown()) {
+    bool shown = gameManager && gameManager->crosshairShown();
+#ifdef ZD_VR
+    const auto* holder = owner_ ? dynamic_cast<const PlayableActor*>(owner_->playableGet()) : nullptr;
+    if (holder && holder->handWeapon()) shown = false;  // the laser shows the aim
+#endif
+    if (!shown) {
         Hud* hud = gameHud();
         if (hud && gamePlayer(owner_)) {
             if (Crosshair* crosshair = hud->crosshair()) crosshair->visibleSet(false);

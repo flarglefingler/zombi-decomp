@@ -507,6 +507,7 @@ add_library(rabbids SHARED
   src/Rabbids/Player/PlayableActor/PlayableActorPuppets.cpp
   src/Rabbids/Player/PlayableActor/PlayableActorSenses.cpp
   src/Rabbids/Player/PlayableActor/PlayableActorWeapons.cpp
+  src/Rabbids/Player/PlayableActor/PlayableActorHand.cpp
   src/Rabbids/Player/PlayableActor/PlayableActorInventory.cpp
   src/Rabbids/Player/PlayerController/PlayerController.cpp
   src/Rabbids/Player/PlayerController/PlayerControllerLook.cpp

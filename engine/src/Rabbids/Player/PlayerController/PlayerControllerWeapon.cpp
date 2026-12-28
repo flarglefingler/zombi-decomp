@@ -129,7 +129,15 @@ void PlayerController::weaponControl(f32 dt) {
     // aim is held or the scope's shot is ---
     bool attacking = false;  // local_7
     bool fire = false;  // local_14: a press waiting
+#ifdef ZD_VR
+    // With the weapon in the player's own hand it is always aimed, and the aim's trigger pushes
+    const bool handWeapon = actor.handWeapon();
+    const bool aimHeld = handWeapon || manager->held(action::Aim);
+    const u32 pushAction = handWeapon ? action::Aim : action::Push;
+#else
     const bool aimHeld = manager->held(action::Aim);
+    constexpr u32 pushAction = action::Push;
+#endif
 
     if (aimHeld || drcFire) {
         attacking = drcFire || manager->held(action::Fire);
@@ -317,11 +325,16 @@ void PlayerController::weaponControl(f32 dt) {
     if (-1.0f <= pushTime_) {
         bool skip = false;
         if (manager->held(action::Aim)) skip = true;  // aiming: no push
+#ifdef ZD_VR
+        const bool shove = g_io_Interface->hands().shove;  // both hands pushed out
+        if (handWeapon || shove) skip = false;
+        if (shove) pushPress_ = ai.TIME_Get();
+#endif
         if (!skip) {
-            if (manager->held(action::Push)) {
+            if (manager->held(pushAction)) {
                 pushing = true;
                 pushTime_ = pushTime_ + dt;
-                if (manager->changed(action::Push)) {
+                if (manager->changed(pushAction)) {
                     pushPress_ = ai.TIME_Get();  // +0x98
                     pushTime_ = 0.0f;
                 }
@@ -332,7 +345,7 @@ void PlayerController::weaponControl(f32 dt) {
             fire = 0.0f <= pushPress_ && ai.TIME_Elapsed(pushPress_, kWeaponPressBuffer) == 0;
             if (interaction) {
                 if (!pushing) {
-                    if (manager->changed(action::Push)) {
+                    if (manager->changed(pushAction)) {
                         fire = 0.0f <= pushTime_ && pushTime_ < actor.footkickMaxInputInteraction();
                         pushTime_ = -1.0f;
                     }
@@ -340,6 +353,9 @@ void PlayerController::weaponControl(f32 dt) {
                     fire = false;
                 }
             }
+#ifdef ZD_VR
+            fire = fire || shove;
+#endif
         }
 
         if (skip || !pushing) pushTime_ = -1.0f;

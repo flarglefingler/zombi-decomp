@@ -198,6 +198,9 @@ void CAM_PlayableActorCamera::init() {
 void CAM_PlayableActorCamera::update(f32 dt) {
     // 0x10195AC0: the base's update (0x10190C40), then the water on the lens
     if (target_ && target_->puppet()) cameraUpdate(dt);
+#ifdef ZD_VR
+    if (target_ && target_->camera() == this) target_->handUpdate(dt);
+#endif
     waterScreenCheck();
 }
 

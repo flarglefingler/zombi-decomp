@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Abi/Input.h"
 #include "Gear/Types.h"
 
 // HeadAim: the head aims the player, and the right stick turns the view in steps (docs/after-finishing/vr.md). Ours, not the
@@ -17,6 +18,7 @@ struct HeadLook {
 
 // Where the game looks after its last frame
 struct GameLook {
+    ::io::HandUse handUse = ::io::HandUse::Free;
     bool player = false;     // there is a player to aim
     bool looks = false;      // the player takes the look input: not in a vault, on a ladder or in a menu
     bool cinematic = false;  // the game moves the camera by itself

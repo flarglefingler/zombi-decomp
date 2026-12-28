@@ -36,7 +36,8 @@ The two controllers are the game's first Xbox pad ([player.md](../player.md), Th
 | Left stick's click | L3, held | run: a click starts it, it lasts while the stick is held forward, and a second click ends it (the game's own needs the button held and the stick full) |
 | Right stick left and right | none | the view turns 45 degrees a push |
 | Right stick up and down, its click | D-pad up and down, the same | next and previous weapon, torch |
-| Triggers | LT, RT | aim; fire, shove |
+| Right trigger | RT | fire or swing the weapon in the hand at any time; without one, shove |
+| Left trigger | LT | shove, with a weapon in the hand |
 | Left grip | LB | scanner |
 | Right grip | Back | inventory (it needs the backpack) |
 | A, B, X, Y | the same | use, secondary, reload, scan |
@@ -50,9 +51,21 @@ The game's U-turn (RB) has no button: it swings the camera for 0.4 s. The holste
 
 The game always counts as the active window in a `ZD_VR` run: it does not pause when another program on the Mac is in front.
 
+## The hands
+
+While the right controller is tracked and the player is in first person, the weapon is in the player's own hand (`PlayableActorHand.cpp`; the hand's place crosses the boundary as `io::Hands`):
+
+- The first-person arms are not drawn. The weapon's link to their bone is ended and its object is set to the hand once the camera has its place for the frame.
+- A gun's barrel lies on the right controller's aim, where the laser is. The game's aim matrix is that aim instead of the camera's, so the press's rays leave from the hand along the laser, and the bullets' trails from the muzzle. The game's own dispersion stays. The game's crosshair is not shown.
+- The aim's behaviour channel (`0x40`), without which the game neither shoots nor swings, is always on, without the aim itself: no slow walk, no zoom, and none of the aiming arms' pose (behaviour `0x13`).
+- The bat lies along the controller's handle. A swing is the hand's: above 5 m/s, measured 0.8 m along the bat, it starts the game's shot of the bat, whose capsule sweeps between the bat's places as in the game's own swing; under 2.5 m/s it ends. It costs the bash's stamina. The trigger plays the game's swing, and the bat goes with the hidden arms while it does.
+- Both hands pushed out ahead of the head at once (`Shove`: 1.2 m/s each, at least 0.3 m away) is the game's shove. The hands stop before the next one.
+
+The speeds are guesses to be tuned on the headset. The torch, the interactions and the walk still follow the head.
+
 ## The aim
 
-`HeadAim` (`Host/VR/HeadAim.cpp`) keeps the game heading that the headset's origin looks along. The view is that heading and the head, nothing else. Before each game frame it asks the game's own mouse look for the turn between the player's sight and the head's, so the torch, the shots, the interactions and the walk's direction follow through the gamecode; a sensitivity other than the default, or the inverted mouse, is measured from the game's answer, once several answers agree (a turn the game makes by itself is not one). While the game turns the player itself (a vault, a ladder, a cinematic) or shows a menu, nothing is asked: the view stays still and the player comes back to the head after it. The aim is one frame behind the head. The view goes with the camera only in a cinematic, when that cuts or stays more than 20 degrees away: the recoil, the aim assist and a vault do not move it.
+`HeadAim` (`Host/VR/HeadAim.cpp`) keeps the game heading that the headset's origin looks along. The view is that heading and the head, nothing else. Before each game frame it asks the game's own mouse look for the turn between the player's sight and the head's, so the torch, the interactions and the walk's direction follow through the gamecode; a sensitivity other than the default, or the inverted mouse, is measured from the game's answer, once several answers agree (a turn the game makes by itself is not one). While the game turns the player itself (a vault, a ladder, a cinematic) or shows a menu, nothing is asked: the view stays still and the player comes back to the head after it. The aim is one frame behind the head. The view goes with the camera only in a cinematic, when that cuts or stays more than 20 degrees away: the recoil, the aim assist and a vault do not move it.
 
 ## How a frame goes
 
@@ -78,13 +91,14 @@ The game always counts as the active window in a `ZD_VR` run: it does not pause 
 
 ## Seen working
 
-The controllers, the laser and the menus' pointer: in the preview only (the cursor lands under the laser, a click on RESUME closes the pause), not yet on the headset.
+In the preview only, not yet on the headset: the controllers, the laser and the menus' pointer (the cursor lands under the laser, a click on RESUME closes the pause); the pistol in the hand (the trigger fires without the aim), the bat (a made-up swing hits a door) and the shove (seven of seven made-up pushes). No zombie has been hit yet.
 
 2026-12-28, a Quest 2 over USB from an M4 MacBook Air, the Safe House standing still with the torch on: 72 frames a second (the headset's rate), about 10 ms of GPU time a frame for both eyes at 1512x1680 each. Not measured: a long session, combat, the outdoor levels.
 
 ## Not done
 
 - The minimap's 3D view on the HUD's panel. The multiply and darken blend modes of FIRe have no meaning over a transparent image.
-- Aiming with the hands: the weapon follows the head. The controllers do not rumble.
+- Arms on the hands. The scanner in the hand. A two-handed hold. The controllers do not rumble.
+- The sniper rifles' scope: it opens with the aim, which the hand replaces. The throwables are untried.
 - The recoil's lasting kick: the aim goes back to the head's direction by itself.
 - The looks of the ladder and the mounted weapons, which read the mouse in their own ways (not tried).

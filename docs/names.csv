@@ -19203,3 +19203,7 @@ type,Host::VR,,OverlayFrame,engine/src/Host/VR/EyeOverlay.h,,,invented,struct,"a
 type,Host::VR::OverlayFrame,,Controller,engine/src/Host/VR/EyeOverlay.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR::Headset::Impl,,Pointer,engine/src/Host/VR/Headset.mm,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::Render,,EyeDrawn,engine/src/Host/Render/Renderer.h,,,invented,using,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR,,Shove,engine/src/Host/VR/Shove.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR::Headset::Impl,,HandView,engine/src/Host/VR/Headset.mm,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,io,,Hands,engine/src/Abi/Input.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,io,,HandUse,engine/src/Abi/Input.h,,,invented,enum class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied

@@ -103,6 +103,11 @@ public:
     // TBL_LinkOffsetSet), and held (vt+0x12C(this)). [I] The weapon's vt+0xA0 with vt+0x154(−1)
     // (the viewports' masks) isn't mirrored.
     virtual void weaponSet(Weapon_Entity* newWeapon);
+#ifdef ZD_VR
+    // The weapon held by the player's own hand (PlayableActorHand.cpp): its link to the bone ended, and the bone's place
+    void weaponLinkBreak();
+    bool weaponBoneGet(const Weapon_Entity& weapon, Gear::Mat4& matrix) const;
+#endif
     Weapon_Entity* weapon() const { return weapon_; }
 
     // vt+0x198 (0x1005D350): the kit merge asked for (+0x2A8), which the next update does

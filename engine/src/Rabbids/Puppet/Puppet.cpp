@@ -596,6 +596,24 @@ void Puppet::weaponSet(Weapon_Entity* newWeapon) {
     weapon_ = newWeapon;
 }
 
+#ifdef ZD_VR
+void Puppet::weaponLinkBreak() {
+    if (weaponLink_ == -1) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (ai.TBL_LinkExists(table_, weaponLink_) != 0) ai.TBL_LinkDestroy(table_, weaponLink_);
+    weaponLink_ = -1;
+}
+
+bool Puppet::weaponBoneGet(const Weapon_Entity& weapon, Gear::Mat4& matrix) const {
+    const i32 index = weapon.attachIndex();
+    if (!skeleton_ || index < 0 || index >= i32(kWeaponAttachmentCount)) return false;
+    const u32 bone = m_Weapon_AttachmentBoneIndexes[index];
+    if (g_AIFunctionTable->SKL_BoneExists(skeleton_, bone) == 0) return false;
+    g_AIFunctionTable->SKL_GlobalGet(skeleton_, bone, &matrix);
+    return true;
+}
+#endif
+
 bool Puppet::hasAction(i32 action, bool withItems) const {
     // 0x10272F90
     MDF* kit = actions_.kit();

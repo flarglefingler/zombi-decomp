@@ -1273,6 +1273,7 @@ private:
             look.yaw = std::atan2(body.at(1, 1), body.at(0, 1));
             const auto state = play_.player->state();
             look.pitch = state.pitch;
+            look.handUse = play_.player->handUse();
             look.menu = !cursorHeld_;  // the gamecode centres the cursor in play and frees it for a menu
             look.cinematic = state.cinematicLocksInputs || state.thirdPerson;
             look.looks = !look.menu && !look.cinematic && state.behaviour != kLeafLadder &&

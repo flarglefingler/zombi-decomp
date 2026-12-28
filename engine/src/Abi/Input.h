@@ -21,6 +21,20 @@ struct XInputPad {
     i16 thumbRY = 0;
 };
 
+#ifdef ZD_VR
+// Ours, not the exe's (docs/after-finishing/vr.md): the player's hands in a headset. The matrices are the right one's: their axes are the game's
+// (X right, Y ahead, Z up); their places are from the player's camera's, in the world's directions.
+struct Hands {
+    bool tracked = false;
+    Gear::Mat4 aim;   // where it points
+    Gear::Mat4 grip;  // in the fist, ahead along what it holds
+    bool shove = false;  // both were pushed out ahead, this frame
+};
+
+// What the gamecode has put in that hand
+enum class HandUse { Free, Pointing, Swinging };
+#endif
+
 class Interface {
 public:
     // vt+0x18 (0xBA0A00 on PC: -1): the GamePad's (DRC's) pad index; the PC build has none. The
@@ -75,6 +89,11 @@ public:
     // of the game's window (GetWindowRect, SetCursorPos) when that window is the active one; the host
     // holds the mouse for the frames it was asked to (docs/deviations.md T155).
     virtual void cursorCentre() = 0;
+
+#ifdef ZD_VR
+    virtual const Hands& hands() const = 0;
+    virtual void handUseSet(HandUse use) = 0;
+#endif
 
 protected:
     ~Interface() = default;

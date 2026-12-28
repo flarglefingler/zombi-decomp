@@ -596,7 +596,12 @@ void PlayableActor::armsStart() {
     }
 
     if (isRunning(kBehaviourDeepWater)) return;
-    if (canDo(kBehaviourArmsAim, false)) {
+    bool aimPose = canDo(kBehaviourArmsAim, false);
+#ifdef ZD_VR
+    aimPose =
+        aimPose && !handWeapon_;  // the hand has the aim's channel at all times: the pose would end the arms' actions
+#endif
+    if (aimPose) {
         startDirect(handle, behaviourCreate(kBehaviourArmsAim));
     } else if (canDo(kBehaviourArms, false)) {
         startDirect(handle, std::make_unique<BehaviourArms>());  // 0x100D8510
@@ -629,15 +634,15 @@ namespace {
 // multi-player on MC_State (variable 7: 0 Normal, 1 Stress), a global variable only the enemy
 // manager sets (0x10292D70)
 constexpr i32 kVoiceKit = 1;
-constexpr i32 kRunBreath = 0;        // ONO_RUN_BREATH_M*.smp
-constexpr i32 kRunCollision = 1;     // ONO_RUN_COLLISION_SRVM*.smp
-constexpr i32 kRecoveryBreath = 2;   // ONO_RUN_BREATREC_SRVM*.smp
-constexpr i32 kAnxious = 4;          // ONO_ISANXIOUS
-constexpr i32 kNoItem = -1;          // the breath's item when nothing should play
+constexpr i32 kRunBreath = 0;  // ONO_RUN_BREATH_M*.smp
+constexpr i32 kRunCollision = 1;  // ONO_RUN_COLLISION_SRVM*.smp
+constexpr i32 kRecoveryBreath = 2;  // ONO_RUN_BREATREC_SRVM*.smp
+constexpr i32 kAnxious = 4;  // ONO_ISANXIOUS
+constexpr i32 kNoItem = -1;  // the breath's item when nothing should play
 constexpr u32 kStaminaParam = 0x73;  // instance parameter 5 (0x6E + 5): the run breath's Vol_Stamina.crv
-constexpr i64 kWallReport = 1;       // DYN report type mask: wall
-constexpr i64 kReportNormal = 0;     // DYN_ReportGetV's field: the report's normal
-constexpr i64 kReportPoint = 3;      // DYN_ReportGetV's field: the report's point
+constexpr i64 kWallReport = 1;  // DYN report type mask: wall
+constexpr i64 kReportNormal = 0;  // DYN_ReportGetV's field: the report's normal
+constexpr i64 kReportPoint = 3;  // DYN_ReportGetV's field: the report's point
 }  // namespace
 
 void PlayableActor::breathe() {

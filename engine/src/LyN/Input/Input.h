@@ -34,6 +34,9 @@ struct Input {
     i32 wheel = 0;
     ::io::XInputPad pads[4];  // XInputGetState's four user indices (0x54F850, 0x5677A0)
     bool windowActive = true;  // GetActiveWindow == the game's display (0x10001A80)
+#ifdef ZD_VR
+    ::io::Hands hands;
+#endif
 };
 
 // The cursor (client pixels, or points on a Retina display, with their own window size) as the IO's
@@ -105,6 +108,11 @@ public:
     bool mouseJustReleased(u32 mask) const override { return IO_MouseButtonJustReleased(i64(mask)) != 0; }
     void padVibrate(i32 pad, i32 motor, f32 force, f32 duration) override;
     void cursorCentre() override { cursorCentred_ = true; }
+#ifdef ZD_VR
+    const ::io::Hands& hands() const override { return current().hands; }
+    void handUseSet(::io::HandUse use) override { handUse_ = use; }
+    ::io::HandUse handUse() const { return handUse_; }
+#endif
 
     void rumbleOutputSet(std::function<void(i32, u16, u16, u32)> output) { rumble_ = std::move(output); }
 
@@ -120,6 +128,9 @@ private:
     f32 deadZone_ = 0.1f;  // +4, 0xBA0790
     std::function<void(i32, u16, u16, u32)> rumble_;
     bool cursorCentred_ = false;
+#ifdef ZD_VR
+    ::io::HandUse handUse_ = ::io::HandUse::Free;
+#endif
 };
 
 }  // namespace LyN::Input

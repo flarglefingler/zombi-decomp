@@ -80,6 +80,9 @@ public:
     };
 
     const Sweep& lastSweep() const { return lastSweep_; }
+#ifdef ZD_VR
+    void sweepForget() { lastValid_ = false; }  // a swing of the player's own hand starts
+#endif
     u32 entitiesThisShot() const { return entitiesThisShot_; }  // +0x788
 
 protected:

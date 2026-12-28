@@ -184,6 +184,9 @@ public:
     // The gamecode put the cursor at the window's centre (the player controller's 0x10004500, while
     // the keyboard input's +0x428 holds the mouse) since the last call
     bool cursorCentredTake() { return pads_.cursorCentredTake(); }
+#ifdef ZD_VR
+    ::io::HandUse handUse() const { return pads_.handUse(); }
+#endif
 
     // The local time's second the gamecode reads (Abi/Inspection.h): fixed (the default: 0, so a run is
     // reproducible) or -1 for the clock's. Before startSession.

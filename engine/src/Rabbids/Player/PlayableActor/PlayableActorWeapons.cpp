@@ -522,6 +522,9 @@ bool PlayableActor::aimWanted() const {
     // 0x100DC4B0: action 7 (aim) held (page 0, its condition +0x48), a weapon in hand, not in a
     // crouch area (vt+0x134), not in deep water (0x10273F60). [I] The pad's +4, the page and the
     // game flow's sequence check: the keyboard's held action
+#ifdef ZD_VR
+    if (handWeapon_) return false;  // the hand aims
+#endif
     if (!manager_ || !manager_->held(action::Aim)) return false;
     if (!weaponInHand() || inCrouchArea()) return false;
 
@@ -613,6 +616,9 @@ void PlayableActor::weaponAimUpdate(f32 dt) {
         aimMatrix = sniper->viewMatrix();
     else if (camera_)
         camera_->object->matrixGetM44(&aimMatrix);
+#ifdef ZD_VR
+    if (handWeapon_) aimMatrix = handAim_;
+#endif
 
     weaponInUse_->aimMatrixSet(aimMatrix);
     reloadRequestUpdate(dt);

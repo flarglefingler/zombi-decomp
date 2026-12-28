@@ -1,3 +1,4 @@
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.h"
 
 #include <algorithm>
@@ -421,7 +422,12 @@ bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
 
     // While the holder's puppet's signal list 1001 is live this frame (vt+0x64 with 0x3E9), from
     // the last matrix: the capsule the bone's turn sweeps, then its hits
-    if (lastValid_ && holderPuppet && holderPuppet->signalNow(kSwingSignalList)) {
+    bool swinging = holderPuppet && holderPuppet->signalNow(kSwingSignalList);
+#ifdef ZD_VR
+    if (const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->playableGet()) : nullptr)
+        swinging = swinging || playable->handSwinging();
+#endif
+    if (lastValid_ && swinging) {
         Sweep capsule;
         Gear::Vec3 tangent;
         if (swingCapsule(matrix, capsule, tangent)) found = sweepSwing(hits, capsule, tangent);
