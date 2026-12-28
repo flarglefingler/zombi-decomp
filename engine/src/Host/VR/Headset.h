@@ -23,13 +23,13 @@ public:
     // Before a game frame: the controllers as the first pad, and the mouse move that aims the player where the head looks
     void steer(LyN::Input::Input& input, const GameLook& game, f32 dt);
 
-    // The game heading the headset's origin looks along, for the frame handed over
-    f32 heading() const;
+    // The game direction the headset's origin looks along, for the frame handed over
+    ViewHeading heading() const;
 
     // One frame of the headset, paced by it. With `scene` the submission's 3D view is drawn once per eye; without, the
     // headset gets an empty frame. True when the frame was drawn (the submission is used up); false leaves the frame to
     // the window (no scene, or no headset to draw for)
-    bool draw(Render::Renderer& renderer, Render::FrameSubmission& submission, bool scene, f32 heading,
+    bool draw(Render::Renderer& renderer, Render::FrameSubmission& submission, bool scene, ViewHeading heading,
               Render::FrameStats& stats);
 
     // Ends the session. On the drawing thread's side: after its last draw

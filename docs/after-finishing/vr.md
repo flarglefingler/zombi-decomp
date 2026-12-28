@@ -33,7 +33,7 @@ The two controllers are the game's first Xbox pad ([player.md](../player.md), Th
 | Controller | Pad | What |
 |---|---|---|
 | Left stick | the same | move; the menus' choice |
-| Left stick's click | L3, held | run: a click starts it, it lasts while the stick is held forward, and a second click ends it (the game's own needs the button held and the stick full) |
+| Left stick's click | L3, held | run: a click starts it and it lasts while the stick is held forward (the game's own needs the button held and the stick full) |
 | Right stick left and right | none | the view turns 45 degrees a push |
 | Right stick up and down, its click | D-pad up and down, the same | next and previous weapon, torch |
 | Right trigger | RT | fire or swing the weapon in the hand at any time; without one, shove |
@@ -57,6 +57,7 @@ While the right controller is tracked and the player is in first person, the wea
 
 - The first-person arms are not drawn. The weapon's link to their bone is ended and its object is set to the hand once the camera has its place for the frame.
 - The weapon is drawn at its place in the level, without the first person's depth range, which puts it before everything.
+- Nothing swings in a run, as the game's aim ends one: the running arms' swings used up the stamina, which ended the run and kept it from coming back.
 - A gun's barrel lies on the right controller's aim, where the laser is. The game's aim matrix is that aim instead of the camera's, so the press's rays leave from the hand along the laser, and the bullets' trails from the muzzle. The game's own dispersion stays. The game's crosshair is not shown.
 - The aim's behaviour channel (`0x40`), without which the game neither shoots nor swings, is always on, without the aim itself: no slow walk, no zoom, and none of the aiming arms' pose (behaviour `0x13`).
 - The bat lies along the controller's handle. A swing is the hand's: above 4.5 m/s, measured 1.1 m along the bat so that a flick of the wrist is enough, it starts the game's shot of the bat, whose capsule sweeps between the bat's places as in the game's own swing; under 2 m/s it ends. It costs the bash's stamina. The trigger plays the game's swing, and the bat goes with the hidden arms while it does.
@@ -81,6 +82,14 @@ Held up (the left grip) with the right controller tracked, the scanner is in the
 The head's resting height stands for the game's eyes, sitting or standing (`RestingHeight`): it moves to where the head has stayed, within 8 cm, for 0.8 s when that is higher and 2.5 s when it is lower, so a short crouch or lean is the player's own. A longer crouch ends up at the game's height.
 
 Recentring (the Meta button held) sets the height, the place and the heading again. OXRSys was not seen to report it (`XrEventDataReferenceSpaceChangePending`), so a head that moves 0.25 m or turns 34 degrees in one frame counts as one too.
+
+## The menu's camera
+
+Without a player (the main menu) the origin looks along the game's camera, its pitch too: the menu's looks down at about 65 degrees. The origin is taken again from the head when a player or the menu's camera comes, so ahead is where the head looks then. The retail boot's frames are the front end's in play as well (`Feed::Kind::FrontEnd`): they are drawn for the eyes once there is a view, and the videos stay on the flat screen.
+
+## The sound
+
+The game's sound plays on the Mac. OXRSys has a port reserved for the headset's sound but neither its runtime nor its Quest client carries any (its roadmap).
 
 ## The aim
 
@@ -111,7 +120,7 @@ Recentring (the Meta button held) sets the height, the place and the heading aga
 
 ## Seen working
 
-In the preview only, not yet on the headset: the controllers, the laser and the menus' pointer (the cursor lands under the laser, a click on RESUME closes the pause); the pistol in the hand (the trigger fires without the aim), the bat (a made-up swing hits a door, and a wall after a switch from the pistol) and the shove (seven of seven made-up pushes). No zombie has been hit yet. The scanner: with the hand turned 39 degrees from the head, the thing it pointed at was scanned to the end; the pistol and the torch came back on its release. The pause menu's rows follow the laser; a made-up flick, the hand's place still, starts a swing. The resting height was checked with made-up heads only, the recentring not at all.
+In the preview only, not yet on the headset: the controllers, the laser and the menus' pointer (the cursor lands under the laser, a click on RESUME closes the pause); the pistol in the hand (the trigger fires without the aim), the bat (a made-up swing hits a door, and a wall after a switch from the pistol) and the shove (seven of seven made-up pushes). No zombie has been hit yet. The scanner: with the hand turned 39 degrees from the head, the thing it pointed at was scanned to the end; the pistol and the torch came back on its release. The pause menu's rows follow the laser; a made-up flick, the hand's place still, starts a swing. A run with swinging arms lasts as long as the stamina does; the main menu and the start of the game are drawn for both eyes from a normal boot. The resting height was checked with made-up heads only, the recentring not at all.
 
 2026-12-28, a Quest 2 over USB from an M4 MacBook Air, the Safe House standing still with the torch on: 72 frames a second (the headset's rate), about 10 ms of GPU time a frame for both eyes at 1512x1680 each. Not measured: a long session, combat, the outdoor levels.
 

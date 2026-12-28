@@ -24,15 +24,19 @@ Gear::Vec3 turn(Gear::Vec3 v, f32 angle) {
 // The headset's axes (x right, y up, -z ahead) on the game's (Z up)
 struct ToGame {
     f32 originYaw;
-    Gear::Vec3 forward, right;
+    Gear::Vec3 forward, right, up;
 
-    ToGame(f32 heading, const HeadOrigin& origin)
-        : originYaw(origin.yaw), forward{std::cos(heading), std::sin(heading), 0},
-          right{std::sin(heading), -std::cos(heading), 0} {}
+    ToGame(ViewHeading heading, const HeadOrigin& origin)
+        : originYaw(origin.yaw), right{std::sin(heading.yaw), -std::cos(heading.yaw), 0} {
+        const Gear::Vec3 level{std::cos(heading.yaw), std::sin(heading.yaw), 0}, above{0, 0, 1};
+        const f32 cosine = std::cos(heading.pitch), sine = std::sin(heading.pitch);
+        forward = level * cosine + above * sine;
+        up = above * cosine - level * sine;
+    }
 
     Gear::Vec3 operator()(Gear::Vec3 v) const {
         const Gear::Vec3 level = turn(v, -originYaw);
-        return right * level.x + Gear::Vec3{0, 0, level.y} + forward * -level.z;
+        return right * level.x + up * level.y + forward * -level.z;
     }
 };
 
@@ -61,7 +65,7 @@ void turnAroundHead(HeadOrigin& origin, const EyePose& left, const EyePose& righ
     origin.position = head - turn(head - origin.position, -angle);
 }
 
-Gear::Mat4 placeInGame(Gear::Vec3 at, f32 heading, const Pose& pose, const HeadOrigin& origin) {
+Gear::Mat4 placeInGame(Gear::Vec3 at, ViewHeading heading, const Pose& pose, const HeadOrigin& origin) {
     const ToGame toGame(heading, origin);
     const Gear::Vec3 columns[4] = {
         toGame(rotate(pose.orientation, {1, 0, 0})), toGame(rotate(pose.orientation, {0, 0, -1})),
@@ -76,7 +80,8 @@ Gear::Mat4 placeInGame(Gear::Vec3 at, f32 heading, const Pose& pose, const HeadO
     return place;
 }
 
-Render::Camera eyeCamera(const Render::Camera& game, f32 heading, const EyePose& eye, const HeadOrigin& origin) {
+Render::Camera eyeCamera(const Render::Camera& game, ViewHeading heading, const EyePose& eye,
+                         const HeadOrigin& origin) {
     const ToGame toGame(heading, origin);
     Render::Camera camera = game;
     camera.position = game.position + toGame(eye.position - origin.position);

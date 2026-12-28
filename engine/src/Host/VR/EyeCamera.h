@@ -22,6 +22,12 @@ struct HeadOrigin {
     f32 yaw = 0;  // radians, around the headset's +y; 0 looks along -z
 };
 
+// The game direction the origin looks along
+struct ViewHeading {
+    f32 yaw = 0;
+    f32 pitch = 0;  // the menu camera's; 0 with a player, whose horizon stays level
+};
+
 HeadOrigin headOriginOf(const EyePose& left, const EyePose& right);
 
 // The head's yaw from the origin's and its pitch (radians, left and up positive)
@@ -31,11 +37,11 @@ void headAngles(const EyePose& left, const EyePose& right, const HeadOrigin& ori
 void turnAroundHead(HeadOrigin& origin, const EyePose& left, const EyePose& right, f32 angle);
 
 // A pose in the game's world, for the game camera's place `at`: a matrix whose axes are right, ahead and up
-Gear::Mat4 placeInGame(Gear::Vec3 at, f32 heading, const Pose& pose, const HeadOrigin& origin);
+Gear::Mat4 placeInGame(Gear::Vec3 at, ViewHeading heading, const Pose& pose, const HeadOrigin& origin);
 
-// The game's camera seen from an eye. The game gives the place; the head gives the direction, from the game heading `heading`
-// that the origin looks along (HeadAim). The game's own pitch and roll are left out: the horizon stays level. The game's field of view stays in `gameFovY` and `gameAspect`, so
-// the item view distances and the LOD levels are retail's
-Render::Camera eyeCamera(const Render::Camera& game, f32 heading, const EyePose& eye, const HeadOrigin& origin);
+// The game's camera seen from an eye. The game gives the place; the head gives the direction, from the game's `heading`
+// that the origin looks along (HeadAim). The game's field of view stays in `gameFovY` and `gameAspect`, so the item view
+// distances and the LOD levels are retail's
+Render::Camera eyeCamera(const Render::Camera& game, ViewHeading heading, const EyePose& eye, const HeadOrigin& origin);
 
 }  // namespace Host::VR

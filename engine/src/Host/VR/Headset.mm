@@ -188,13 +188,15 @@ struct Headset::Impl {
     RestingHeight restingHeight;
     HeadOrigin headLast;  // the head a frame ago, and when
     std::chrono::steady_clock::time_point headLastAt;
-    f32 drawnHeading = 0;
+    ViewHeading drawnHeading;
     Controllers controllers;
     bool previewLooks = false;  // ZD_VR=look: the preview's head looks around
 
     // What the drawing thread read for the game's
     PadMap padMap;  // the game thread's
     std::atomic<bool> menu{false};  // the game is in a menu (steer)
+    bool hadPlayer = false;  // the game thread's
+    std::atomic<bool> viewChanged{false};  // a player or the menu's camera came: ahead is where the head looks now
     std::mutex inputMutex;
     HeadLook head;
     ControllerState controls;
@@ -204,7 +206,7 @@ struct Headset::Impl {
         HandPoses hands;
         EyePose eyes[kEyes];
         HeadOrigin origin;
-        f32 heading = 0;
+        ViewHeading heading;
     } handView;  // the hands as the last eyes saw them
     std::atomic<::io::HandUse> handUse{::io::HandUse::Free};  // the game's
     struct Pointer {
@@ -442,7 +444,7 @@ struct Headset::Impl {
     }
 
     void drawEyes(Render::Renderer& renderer, Render::FrameSubmission& submission, const EyePose (&poses)[kEyes],
-                  f32 heading, id<MTLCommandBuffer> commandBuffer, id<MTLTexture> const (&images)[kEyes],
+                  ViewHeading heading, id<MTLCommandBuffer> commandBuffer, id<MTLTexture> const (&images)[kEyes],
                   const HandPoses& held, Render::FrameStats& stats) {
         // The runtime says nothing of a recentring (the Meta button held): the head is suddenly elsewhere
         const HeadOrigin headNow = headOriginOf(poses[0], poses[1]);
@@ -453,6 +455,7 @@ struct Headset::Impl {
             originSet = stillSet = false;
         }
 
+        if (viewChanged.exchange(false)) originSet = stillSet = false;
         headLast = headNow;
         headLastAt = now;
         if (!originSet) {
@@ -462,7 +465,7 @@ struct Headset::Impl {
             const std::lock_guard<std::mutex> lock(inputMutex);
             ++head.origin;
         } else {
-            turnAroundHead(origin, poses[0], poses[1], heading - drawnHeading);
+            turnAroundHead(origin, poses[0], poses[1], heading.yaw - drawnHeading.yaw);
             origin.position.y = restingHeight.update(headNow.position.y, std::min(dt, kLongestFrame));
         }
 
@@ -601,7 +604,7 @@ struct Headset::Impl {
         pointer = {};
     }
 
-    bool drawPreview(Render::Renderer& renderer, Render::FrameSubmission& submission, f32 heading,
+    bool drawPreview(Render::Renderer& renderer, Render::FrameSubmission& submission, ViewHeading heading,
                      Render::FrameStats& stats) {
         return Platform::drawFrame(
             submission.width, submission.height,
@@ -665,7 +668,7 @@ struct Headset::Impl {
         return held;
     }
 
-    bool drawHeadset(Render::Renderer& renderer, Render::FrameSubmission& submission, bool scene, f32 heading,
+    bool drawHeadset(Render::Renderer& renderer, Render::FrameSubmission& submission, bool scene, ViewHeading heading,
                      Render::FrameStats& stats) {
         if (!ready()) {
             clearInput();
@@ -752,7 +755,7 @@ struct Headset::Impl {
     }
 
     bool drawViews(Render::Renderer& renderer, Render::FrameSubmission& submission, const XrView (&views)[kEyes],
-                   f32 heading, XrCompositionLayerProjectionView (&layers)[kEyes], Render::FrameStats& stats) {
+                   ViewHeading heading, XrCompositionLayerProjectionView (&layers)[kEyes], Render::FrameStats& stats) {
         id<MTLTexture> images[kEyes];
         if (!acquireEyes(images)) return false;
         const EyePose poses[kEyes] = {poseOf(views[0]), poseOf(views[1])};
@@ -785,13 +788,13 @@ struct Headset::Impl {
         const EyePose poses[kEyes] = {poseOf(views[0]), poseOf(views[1])};
         const HeadOrigin still{};
         const OverlayFrame over = overlayFrame(flatImage, headOf(poses), hands, true,
-                                               [&](const Pose& pose) { return placeInGame({}, 0, pose, still); });
+                                               [&](const Pose& pose) { return placeInGame({}, {}, pose, still); });
         for (int eye = 0; eye < kEyes; ++eye) {
             MTLRenderPassDescriptor* dark = passInto(images[eye]);
             dark.colorAttachments[0].loadAction = MTLLoadActionClear;
             dark.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
             [[commandBuffer renderCommandEncoderWithDescriptor:dark] endEncoding];
-            const Render::Camera camera = eyeCamera({}, 0, poses[eye], still);
+            const Render::Camera camera = eyeCamera({}, {}, poses[eye], still);
             drawOver(commandBuffer, images[eye], nil, camera.projection(camera.aspect, kNear, kFar) * camera.view(),
                      camera.position, over);
         }
@@ -837,6 +840,8 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
     }
 
     impl_->menu = game.menu;
+    if (game.player != impl_->hadPlayer) impl_->viewChanged = true;
+    impl_->hadPlayer = game.player;
     impl_->handUse = game.handUse;
     // The headset is the game's display: it does not pause when the Mac's window is not the active one
     input.windowActive = true;
@@ -869,8 +874,8 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
     input.hands.eyes = true;
     const bool shoved = impl_->shove.update(hand.hands, headOf(hand.eyes), dt);
     if (hand.valid && !game.cinematic && hand.hands.valid[HandPoses::kRight]) {
-        const f32 heading = impl_->aim.heading();
-        turnAroundHead(hand.origin, hand.eyes[0], hand.eyes[1], heading - hand.heading);
+        const ViewHeading heading = impl_->aim.heading();
+        turnAroundHead(hand.origin, hand.eyes[0], hand.eyes[1], heading.yaw - hand.heading.yaw);
         input.hands = {true, true, placeInGame({}, heading, hand.hands.aim[HandPoses::kRight], hand.origin),
                        placeInGame({}, heading, hand.hands.grip[HandPoses::kRight], hand.origin), shoved && !game.menu};
     }
@@ -878,9 +883,9 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
     impl_->aimError = std::max(impl_->aimError.load(), impl_->aim.largestErrorTake());
 }
 
-f32 Headset::heading() const { return impl_->aim.heading(); }
+ViewHeading Headset::heading() const { return impl_->aim.heading(); }
 
-bool Headset::draw(Render::Renderer& renderer, Render::FrameSubmission& submission, bool scene, f32 heading,
+bool Headset::draw(Render::Renderer& renderer, Render::FrameSubmission& submission, bool scene, ViewHeading heading,
                    Render::FrameStats& stats) {
     @autoreleasepool {
         if (impl_->preview) return scene && impl_->drawPreview(renderer, submission, heading, stats);

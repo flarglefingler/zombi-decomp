@@ -64,7 +64,6 @@ private:
 
     // The run: a click of the left stick starts it, and it lasts while the stick is held forward (the game's is a held button)
     void run(bool clicked, XrVector2f& move, ::io::XInputPad& pad);
-    bool clickHeld_ = false;
     bool running_ = false;
 };
 

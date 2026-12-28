@@ -2,6 +2,7 @@
 
 #include "Abi/Input.h"
 #include "Gear/Types.h"
+#include "VR/EyeCamera.h"
 
 // HeadAim: the head aims the player, and the right stick turns the view in steps (docs/after-finishing/vr.md). Ours, not the
 // game's. The view follows the head alone; the player's sight is brought to it with the game's own mouse look, so the torch,
@@ -26,6 +27,7 @@ struct GameLook {
     f32 yaw = 0;          // the player's sight
     f32 pitch = 0;
     f32 cameraYaw = 0;  // the view's camera: the player's, or a cinematic's
+    f32 cameraPitch = 0;
 };
 
 struct MouseMove {
@@ -39,8 +41,8 @@ public:
     // stick's x, -1 to 1
     MouseMove update(const HeadLook& head, const GameLook& game, f32 turnStick, f32 dt);
 
-    // The game heading that the headset's origin looks along
-    f32 heading() const { return heading_; }
+    // The game direction that the headset's origin looks along: without a player it is the menu camera's
+    ViewHeading heading() const { return {heading_, tilt_}; }
 
     // The largest angle between the head and the player's sight since the last call
     f32 largestErrorTake();
@@ -67,6 +69,7 @@ private:
     bool started_ = false;
     u32 origin_ = 0;
     f32 heading_ = 0;
+    f32 tilt_ = 0;
     bool stickArmed_ = true;
     bool cinematic_ = false;
     Axis yaw_, pitch_;

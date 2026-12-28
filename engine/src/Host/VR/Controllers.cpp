@@ -13,7 +13,8 @@ namespace {
 constexpr char kProfile[] = "/interaction_profiles/oculus/touch_controller";
 constexpr f32 kPressed = 0.5f;       // a grip as a button
 constexpr f32 kStickAsButton = 0.7f;  // the right stick up and down as the D-pad's
-constexpr f32 kRunStick = 0.5f;       // the run ends when the left stick is less far forward
+constexpr f32 kRunStick = 0.4f;       // a click runs with the left stick this far forward
+constexpr f32 kRunStickKept = 0.2f;   // and the run lasts until it is less than this: a click moves the stick
 
 // XINPUT_GAMEPAD_*
 constexpr u16 kPadUp = 0x1, kPadDown = 0x2, kPadLeft = 0x4, kPadRight = 0x8, kPadStart = 0x10, kPadBack = 0x20,
@@ -156,12 +157,10 @@ HandPoses Controllers::poses(XrSpace space, XrTime time) const {
 
 void Controllers::run(bool clicked, XrVector2f& move, ::io::XInputPad& pad) {
     const f32 length = std::sqrt(move.x * move.x + move.y * move.y);
-    const bool forward = move.y > kRunStick && move.y > std::fabs(move.x);
-    if (!forward)
+    if (move.y < kRunStickKept)
         running_ = false;
-    else if (clicked && !clickHeld_)
-        running_ = !running_;
-    clickHeld_ = clicked && (forward || clickHeld_);
+    else if (clicked && move.y > kRunStick)
+        running_ = true;
     if (!running_) return;
 
     // The game runs on a full stick only

@@ -170,11 +170,13 @@ void PlayableActor::handSwing(Weapon_Entity& weapon, const Gear::Mat4& grip, Gea
     }
 
     handSpeed_ += (speed - handSpeed_) * std::min(dt / kSwingSmoothing, 1.0f);
+    // Nothing swings in a run, as the aim ends one (0x100ED48F): the arms' own swing would use up the stamina
+    const bool runs = isRunning(kBehaviourRun);
     if (handSwinging_) {
         updateStamina(kStaminaHandToHandBash, dt);  // as BehaviourMeleeAttack's update
-        if (handSpeed_ < kSwingEnd) handSwinging_ = false;
+        if (runs || handSpeed_ < kSwingEnd) handSwinging_ = false;
         if (!handSwinging_ && weapon.shotRunning()) weapon.shotEnd();
-    } else if (handSpeed_ > kSwingStart && weapon.ready() && canDo(kBehaviourMeleeAttack, false)) {
+    } else if (!runs && handSpeed_ > kSwingStart && weapon.ready() && canDo(kBehaviourMeleeAttack, false)) {
         handSwinging_ = true;
         if (auto* bat = dynamic_cast<Weapon_Entity_HandToHand*>(weapon.handToHand())) bat->sweepForget();
         shoot(0, {});

@@ -80,9 +80,11 @@ MouseMove HeadAim::update(const HeadLook& head, const GameLook& game, f32 turnSt
     if (!head.valid || !game.player) {
         started_ = false;
         heading_ = game.cameraYaw;
+        tilt_ = game.player ? 0.0f : game.cameraPitch;
         return {};
     }
 
+    tilt_ = 0;
     if (!started_ || head.origin != origin_) {
         // The view starts, or was recentred: straight ahead is where the game looks
         started_ = true;

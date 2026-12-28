@@ -1198,7 +1198,11 @@ private:
         renderer_.setDisplayGamma(play_.player ? play_.player->displayGamma() : 1.0f);
         Host::Render::FrameSubmission submission = renderer_.takeSubmission(camera_, width, height);
 #ifdef ZD_VR
-        headsetScene_ = playing_ && feed_.kind == Feed::Kind::Play && play_.player->eventVideoFrames().empty();
+        // The retail boot stays the front end's frame in play too; its menu has a view once the outgame gave it a camera
+        const LyN::Camera::View* view = LyN::Camera::view(u32(LyN::Camera::windowView()));
+        const bool viewed = feed_.kind == Feed::Kind::FrontEnd ? playing_ || (view && view->hasCamera)
+                                                               : playing_ && feed_.kind == Feed::Kind::Play;
+        headsetScene_ = viewed && play_.player->eventVideoFrames().empty();
         if (headset_) headsetHeading_ = headset_->heading();
 #endif
         submission.capturePath = std::move(pngNext_);
@@ -1263,7 +1267,7 @@ private:
 #ifdef ZD_VR
     std::unique_ptr<Host::VR::Headset> headset_;  // ZD_VR
     bool headsetScene_ = false;  // the frame handed over has a 3D view to show in it
-    f32 headsetHeading_ = 0;  // and its heading
+    Host::VR::ViewHeading headsetHeading_;  // and its heading
 
     bool scannerInHand() const {
         return feed_.kind == Feed::Kind::Play && playing_ && play_.player->handUse() == ::io::HandUse::Scanning;
@@ -1299,6 +1303,7 @@ private:
     void headsetSteer(LyN::Input::Input& input, f32 dt) {
         Host::VR::GameLook look;
         look.cameraYaw = camera_.yaw;
+        look.cameraPitch = camera_.pitch;
         look.menu = true;  // the front end's
 
         // The controller's states that turn the player themselves (docs/player.md, The controller)
