@@ -17,7 +17,10 @@ struct HeadLook {
 
 // Where the game looks after its last frame
 struct GameLook {
-    bool player = false;  // there is a player to aim
+    bool player = false;     // there is a player to aim
+    bool looks = false;      // the player takes the look input: not in a vault, on a ladder or in a menu
+    bool cinematic = false;  // the game moves the camera by itself
+    bool menu = false;       // the buttons are a menu's
     f32 yaw = 0;          // the player's sight
     f32 pitch = 0;
     f32 cameraYaw = 0;  // the view's camera: the player's, or a cinematic's
@@ -31,8 +34,8 @@ struct MouseMove {
 class HeadAim {
 public:
     // Once a game frame, before it: the mouse move that brings the player's sight to the head's. `turnStick` is the right
-    // stick's x, -1 to 1; `turnAround` a held button that turns the view round once
-    MouseMove update(const HeadLook& head, const GameLook& game, f32 turnStick, bool turnAround, f32 dt);
+    // stick's x, -1 to 1
+    MouseMove update(const HeadLook& head, const GameLook& game, f32 turnStick, f32 dt);
 
     // The game heading that the headset's origin looks along
     f32 heading() const { return heading_; }
@@ -47,12 +50,15 @@ private:
         bool known = false;
         f32 asked = 0;
         f32 last = 0;
+        f32 measured = 0;
+        int agreed = 0;  // measurements in a row that say the same
 
-        f32 ask(f32 error, f32 now);
+        void measure(f32 now);
+        f32 ask(f32 error);
     };
 
-    void turnStep(f32 turnStick, bool turnAround);
-    void followCamera(f32 cameraYaw, f32 wantedYaw, f32 dt);
+    void turnStep(f32 turnStick);
+    void followCamera(const GameLook& game, f32 wantedYaw, f32 dt);
 
     static constexpr int kAsksKept = 8;
 
@@ -60,7 +66,7 @@ private:
     u32 origin_ = 0;
     f32 heading_ = 0;
     bool stickArmed_ = true;
-    bool aroundHeld_ = false;
+    bool cinematic_ = false;
     Axis yaw_, pitch_;
     f32 asks_[kAsksKept] = {};  // the yaw asked for in the last frames: a camera may show it later
     int askNext_ = 0;

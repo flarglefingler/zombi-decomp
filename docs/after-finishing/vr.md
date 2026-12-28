@@ -32,20 +32,25 @@ The two controllers are the game's first Xbox pad ([player.md](../player.md), Th
 
 | Controller | Pad | What |
 |---|---|---|
-| Left stick, its click | the same | move, run |
+| Left stick | the same | move; the menus' choice |
+| Left stick's click | L3, held | run: a click starts it, it lasts while the stick is held forward, and a second click ends it (the game's own needs the button held and the stick full) |
 | Right stick left and right | none | the view turns 45 degrees a push |
 | Right stick up and down, its click | D-pad up and down, the same | next and previous weapon, torch |
 | Triggers | LT, RT | aim; fire, shove |
 | Left grip | LB | scanner |
-| Right grip | none | the view turns round at once; the game's U-turn (RB) swings the camera for 0.4 s, so RB is left out |
+| Right grip | Back | inventory (it needs the backpack) |
 | A, B, X, Y | the same | use, secondary, reload, scan |
-| Menu, short and long (0.5 s) | Start, Back | pause, inventory (both show nothing in the headset yet) |
+| Menu | Start | pause |
+
+In a menu the right stick is the pad's right stick and the whole D-pad, and does not turn the view; the right grip is RB, so the grips turn the inventory's pages, and B closes it. A menu is told by the cursor: the gamecode centres it in play and frees it for a menu.
+
+The game's U-turn (RB) has no button: it swings the camera for 0.4 s. The holsters (D-pad left and right) have none either.
 
 The game always counts as the active window in a `ZD_VR` run: it does not pause when another program on the Mac is in front.
 
 ## The aim
 
-`HeadAim` (`Host/VR/HeadAim.cpp`) keeps the game heading that the headset's origin looks along. The view is that heading and the head, nothing else. Before each game frame it asks the game's own mouse look for the turn between the player's sight and the head's, so the torch, the shots, the interactions and the walk's direction follow through the gamecode; a sensitivity other than the default, or the inverted mouse, is measured from the game's answer. The aim is one frame behind the head. The view goes with a turn that the head did not ask for only when it is a cut or when the camera stays more than 20 degrees away (a cinematic): the recoil and the aim assist do not move it.
+`HeadAim` (`Host/VR/HeadAim.cpp`) keeps the game heading that the headset's origin looks along. The view is that heading and the head, nothing else. Before each game frame it asks the game's own mouse look for the turn between the player's sight and the head's, so the torch, the shots, the interactions and the walk's direction follow through the gamecode; a sensitivity other than the default, or the inverted mouse, is measured from the game's answer, once several answers agree (a turn the game makes by itself is not one). While the game turns the player itself (a vault, a ladder, a cinematic) or shows a menu, nothing is asked: the view stays still and the player comes back to the head after it. The aim is one frame behind the head. The view goes with the camera only in a cinematic, when that cuts or stays more than 20 degrees away: the recoil, the aim assist and a vault do not move it.
 
 ## How a frame goes
 
@@ -55,9 +60,16 @@ The game always counts as the active window in a `ZD_VR` run: it does not pause 
 4. `Renderer::drawEyes` (`Host/Render/Metal/EyeViews.mm`) applies the submission once and draws the 3D view twice, in one command buffer. The second eye is a later view of the frame, as the minimap's is: it takes the spot shadow maps and the run-time visuals of the first.
 5. The eyes' images are sRGB, written through a plain view: the frame's colours are display-encoded already.
 
+## The HUD, the menus and the videos
+
+- In play the 2D layers (FIRe, STR) are drawn once on a transparent 1600x900 image, which the runtime shows as a panel (an OpenXR quad layer) 2 m ahead of the eyes, 60 degrees wide, that goes with the head. Its colours are premultiplied: FIRe's blend states write what they cover to the alpha in a `ZD_VR` build.
+- In a menu the panel stands still where the head looked when it opened.
+- A frame without a 3D view (the front end, the loading, the videos) is the window's whole picture on a still screen in the dark, 2.5 m away.
+- `ZD_VR=preview` and `look` draw the HUD's image but do not show it; a capture writes it beside the eyes' (`.hud.png`).
+
 ## What is left out in an eye
 
-- The 2D layers: the HUD (FIRe), the texts (STR), the minimap's view, the border and the overlays.
+- The minimap's 3D view, the border and the overlays (the HUD's panel has the other 2D layers).
 - The remanence: it keeps one history a view.
 - The sectors' occluders: their test takes a centred field of view, a headset's is off-centre.
 - The ambient occlusion takes the field of view as centred too, so its shading is slightly off [I].
@@ -68,8 +80,7 @@ The game always counts as the active window in a `ZD_VR` run: it does not pause 
 
 ## Not done
 
-- The HUD and the menus in the headset, the full-screen videos.
+- The minimap's 3D view on the HUD's panel. The multiply and darken blend modes of FIRe have no meaning over a transparent image.
 - Aiming with the hands: the weapon follows the head. The controllers do not rumble.
-- The holsters' shortcuts (D-pad left and right).
 - The recoil's lasting kick: the aim goes back to the head's direction by itself.
 - The pointer in the menus, and the looks of the ladder and the mounted weapons, which read the mouse in their own ways (not tried).

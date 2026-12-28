@@ -65,10 +65,34 @@ FrameStats Renderer::Impl::encodeEyes(const EyeView (&eyes)[2]) {
     return stats;
 }
 
-FrameStats Renderer::drawEyes(FrameSubmission& submission, const EyeView (&eyes)[2]) {
+// The HUD on a transparent image (16:9, premultiplied colours): the 2D layers in encode's order. The map's geometry is left
+// out: its view draws opaque over the whole rectangle
+void Renderer::Impl::encodeHud(const Platform::FrameTarget& target) {
+    id<MTLCommandBuffer> commandBuffer = (__bridge id<MTLCommandBuffer>)target.commandBuffer.native;
+    MTLRenderPassDescriptor* output = (__bridge MTLRenderPassDescriptor*)target.pass.native;
+    MTLRenderPassDescriptor* clear = [output copy];
+    clear.colorAttachments[0].loadAction = MTLLoadActionClear;
+    clear.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0);
+    [beginPass(commandBuffer, clear, "vr: hud") endEncoding];
+
+    static constexpr f32 kWhole[4] = {0, 0, 1, 1};
+    if (!fireRecorded.empty())
+        encodeFire(commandBuffer, output, target.width, target.height, fireRecorded, kWhole, nullptr, nullptr);
+    encodeStr(commandBuffer, output, target.width, target.height, 0, kWhole, nullptr, nullptr);
+    for (const Renderer::Display& display : displays) {
+        if (!display.fireRecorded.empty())
+            encodeFire(commandBuffer, output, target.width, target.height, display.fireRecorded, display.rect, nullptr,
+                       nullptr);
+        encodeStr(commandBuffer, output, target.width, target.height, display.strViewport, display.rect, nullptr,
+                  nullptr);
+    }
+}
+
+FrameStats Renderer::drawEyes(FrameSubmission& submission, const EyeView (&eyes)[2], const Platform::FrameTarget& hud) {
     const LyN::K3D::RenderGlobalsScope globals(submission.globals);
     impl_->apply(submission);
     const FrameStats stats = impl_->encodeEyes(eyes);
+    impl_->encodeHud(hud);
     if (!submission.capturePath.empty())
         impl_->captureOutput((__bridge id<MTLCommandBuffer>)eyes[0].target.commandBuffer.native,
                              (__bridge MTLRenderPassDescriptor*)eyes[0].target.pass.native, submission.capturePath);

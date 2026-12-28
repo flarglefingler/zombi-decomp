@@ -19181,7 +19181,7 @@ type,,,PassBindings,engine/src/Host/Render/Vulkan/Passes/Commands.h,,,invented,,
 namespace,,,VR,engine/src/Host/VR/Headset.h,,,invented,nested in Host:: (Host::VR); folder Host/VR,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,Headset,engine/src/Host/VR/Headset.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR::Headset,,Impl,engine/src/Host/VR/Headset.mm,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
-type,Host::VR::Headset::Impl,,EyeImages,engine/src/Host/VR/Headset.mm,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR::Headset::Impl,,Images,engine/src/Host/VR/Headset.mm,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,EyePose,engine/src/Host/VR/EyeCamera.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,HeadOrigin,engine/src/Host/VR/EyeCamera.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::Render,,EyeView,engine/src/Host/Render/EyeView.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
@@ -19192,3 +19192,4 @@ type,Host::VR,,HeadAim,engine/src/Host/VR/HeadAim.h,,,invented,class,"added: VR 
 type,Host::VR::HeadAim,,Axis,engine/src/Host/VR/HeadAim.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,ControllerState,engine/src/Host/VR/Controllers.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,Controllers,engine/src/Host/VR/Controllers.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR,,PadMap,engine/src/Host/VR/Controllers.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied

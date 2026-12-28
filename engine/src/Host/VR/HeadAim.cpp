@@ -18,7 +18,8 @@ constexpr f32 kSmallestAsk = 0.005f * kDegrees;
 constexpr f32 kMeasuredAsk = 0.2f * kDegrees;  // the smallest turn the response is measured on
 constexpr f32 kResponseMin = 0.02f, kResponseMax = 20.0f;
 constexpr f32 kFirstAsk = 5.0f * kDegrees;  // the largest turn asked for before the response is known
-constexpr f32 kResponseBlend = 0.5f;
+constexpr f32 kAgreement = 0.05f;
+constexpr int kAgreedFirst = 1, kAgreedAgain = 10;
 constexpr f32 kApart = 20.0f * kDegrees;  // a camera further from the head than this for kApartTime is the game's own
 constexpr f32 kApartTime = 0.25f;
 
@@ -26,27 +27,28 @@ f32 wrapped(f32 angle) { return std::remainder(angle, 2.0f * kPi); }
 
 }  // namespace
 
-f32 HeadAim::Axis::ask(f32 error, f32 now) {
+// The response is learned from asks that agree with each other: a turn the game makes by itself (a vault, the recoil) does
+// not repeat the ratio, and must not be taken for the mouse's
+void HeadAim::Axis::measure(f32 now) {
     const f32 turned = wrapped(now - last);
     last = now;
-    if (std::fabs(asked) > kMeasuredAsk) {
-        const f32 measured = turned / asked;
-        const f32 size = std::fabs(measured);
-        if (size > kResponseMin && size < kResponseMax) {
-            response = known ? response + (measured - response) * kResponseBlend : measured;
-            known = true;
-        }
-    }
+    if (std::fabs(asked) < kMeasuredAsk) return;
+    const f32 ratio = turned / asked;
+    const f32 size = std::fabs(ratio);
+    agreed = std::fabs(ratio - measured) < kAgreement * size ? agreed + 1 : 0;
+    measured = ratio;
+    if (size < kResponseMin || size > kResponseMax || agreed < (known ? kAgreedAgain : kAgreedFirst)) return;
+    response = ratio;
+    known = true;
+}
 
+f32 HeadAim::Axis::ask(f32 error) {
     asked = std::fabs(error) < kSmallestAsk ? 0.0f : error / response;
     if (!known) asked = std::clamp(asked, -kFirstAsk, kFirstAsk);
     return asked;
 }
 
-void HeadAim::turnStep(f32 turnStick, bool turnAround) {
-    if (turnAround && !aroundHeld_) heading_ = wrapped(heading_ + kPi);
-    aroundHeld_ = turnAround;
-
+void HeadAim::turnStep(f32 turnStick) {
     const f32 pushed = std::fabs(turnStick);
     if (pushed < kStickRearms) stickArmed_ = true;
     if (!stickArmed_ || pushed < kStickTurns) return;
@@ -54,20 +56,27 @@ void HeadAim::turnStep(f32 turnStick, bool turnAround) {
     heading_ = wrapped(heading_ + (turnStick < 0 ? kTurnStep : -kTurnStep));
 }
 
-// A turn the head did not ask for: a cinematic, a teleport. The view goes with it when it is a cut, or when the camera has
-// left the head's direction for a while. Smaller ones (the recoil, the aim assist) leave the view still
-void HeadAim::followCamera(f32 cameraYaw, f32 wantedYaw, f32 dt) {
+// A cinematic's turn: the view goes with it when it is a cut, or when the camera has left the head's direction for a while.
+// No other turn moves the view (the recoil, the aim assist, a vault, the U-turn): the player comes back to the head after it
+void HeadAim::followCamera(const GameLook& game, f32 wantedYaw, f32 dt) {
+    const f32 cameraYaw = game.cameraYaw;
     f32 least = 0, most = 0;
     for (const f32 ask : asks_) (ask < 0 ? least : most) += ask;
     const f32 turned = wrapped(cameraYaw - cameraLast_);
     const f32 own = turned - std::clamp(turned, least, most);
     cameraLast_ = cameraYaw;
+    const bool followed = game.cinematic || cinematic_;  // the cut back to the player comes with the end
+    cinematic_ = game.cinematic;
+    if (!followed) {
+        apartFor_ = 0;
+        return;
+    }
 
     apartFor_ = std::fabs(wrapped(wantedYaw - cameraYaw)) > kApart ? apartFor_ + dt : 0.0f;
     if (std::fabs(own) > kApart || apartFor_ > kApartTime) heading_ = wrapped(heading_ + own);
 }
 
-MouseMove HeadAim::update(const HeadLook& head, const GameLook& game, f32 turnStick, bool turnAround, f32 dt) {
+MouseMove HeadAim::update(const HeadLook& head, const GameLook& game, f32 turnStick, f32 dt) {
     if (!head.valid || !game.player) {
         started_ = false;
         heading_ = game.cameraYaw;
@@ -85,18 +94,25 @@ MouseMove HeadAim::update(const HeadLook& head, const GameLook& game, f32 turnSt
         std::fill(std::begin(asks_), std::end(asks_), 0.0f);
     }
 
-    followCamera(game.cameraYaw, heading_ + head.yaw, dt);
-    turnStep(turnStick, turnAround);
+    followCamera(game, heading_ + head.yaw, dt);
+    turnStep(turnStick);
 
+    yaw_.measure(game.yaw);
+    pitch_.measure(game.pitch);
     const f32 yawError = wrapped(heading_ + head.yaw - game.yaw);
     const f32 pitchError = head.pitch - game.pitch;
-    largestError_ = std::max({largestError_, std::fabs(yawError), std::fabs(pitchError)});
+    if (!game.looks) {
+        yaw_.asked = pitch_.asked = 0;
+        asks_[askNext_] = 0;
+    } else {
+        largestError_ = std::max({largestError_, std::fabs(yawError), std::fabs(pitchError)});
+        yaw_.ask(yawError);
+        pitch_.ask(pitchError);
+        asks_[askNext_] = yawError;
+    }
 
-    const f32 yawAsk = yaw_.ask(yawError, game.yaw);
-    const f32 pitchAsk = pitch_.ask(pitchError, game.pitch);
-    asks_[askNext_] = yawError;
     askNext_ = (askNext_ + 1) % kAsksKept;
-    return {-yawAsk / kRadiansPerCount, -pitchAsk / kRadiansPerCount};
+    return {-yaw_.asked / kRadiansPerCount, -pitch_.asked / kRadiansPerCount};
 }
 
 f32 HeadAim::largestErrorTake() {

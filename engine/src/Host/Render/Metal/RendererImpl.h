@@ -1632,7 +1632,8 @@ struct Renderer::Impl {
     std::atomic<u32> captureWrites{0};  // captures whose PNG is not written yet (finishOffscreenFrames waits for them)
     void applyPending();
 #ifdef ZD_VR
-    FrameStats encodeEyes(const EyeView (&eyes)[2]);  // Renderer::drawEyes (EyeViews.mm)
+    FrameStats encodeEyes(const EyeView (&eyes)[2]);
+    void encodeHud(const Platform::FrameTarget& target);  // Renderer::drawEyes (EyeViews.mm)
 #endif
     void apply(FrameSubmission& submission);
     void applyEventVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& frames);

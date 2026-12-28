@@ -13,13 +13,12 @@ namespace {
 constexpr char kProfile[] = "/interaction_profiles/oculus/touch_controller";
 constexpr f32 kPressed = 0.5f;       // a grip as a button
 constexpr f32 kStickAsButton = 0.7f;  // the right stick up and down as the D-pad's
-constexpr auto kLongPress = std::chrono::milliseconds(500);
-constexpr auto kStartLasts =
-    std::chrono::milliseconds(100);  // some game frames: the game reads presses from held states
+constexpr f32 kRunStick = 0.5f;       // the run ends when the left stick is less far forward
 
 // XINPUT_GAMEPAD_*
-constexpr u16 kPadUp = 0x1, kPadDown = 0x2, kPadStart = 0x10, kPadBack = 0x20, kPadLeftClick = 0x40,
-              kPadRightClick = 0x80, kPadLB = 0x100, kPadA = 0x1000, kPadB = 0x2000, kPadX = 0x4000, kPadY = 0x8000;
+constexpr u16 kPadUp = 0x1, kPadDown = 0x2, kPadLeft = 0x4, kPadRight = 0x8, kPadStart = 0x10, kPadBack = 0x20,
+              kPadLeftClick = 0x40, kPadRightClick = 0x80, kPadLB = 0x100, kPadRB = 0x200, kPadA = 0x1000,
+              kPadB = 0x2000, kPadX = 0x4000, kPadY = 0x8000;
 
 struct Binding {
     const char* name;
@@ -101,14 +100,39 @@ bool Controllers::attach(XrSession session) {
     return ok(xrAttachSessionActionSets(session, &info), "xrAttachSessionActionSets");
 }
 
-// Start and Back share the one menu button the headset leaves to a game
-void Controllers::menuButton(bool held, ::io::XInputPad& pad) {
-    const Clock::time_point now = Clock::now();
-    if (held && !menuHeld_) menuSince_ = now;
-    if (held && now - menuSince_ >= kLongPress) pad.buttons |= kPadBack;
-    if (!held && menuHeld_ && now - menuSince_ < kLongPress) startUntil_ = now + kStartLasts;
-    if (now < startUntil_) pad.buttons |= kPadStart;
-    menuHeld_ = held;
+void Controllers::run(bool clicked, XrVector2f& move, ::io::XInputPad& pad) {
+    const f32 length = std::sqrt(move.x * move.x + move.y * move.y);
+    const bool forward = move.y > kRunStick && move.y > std::fabs(move.x);
+    if (!forward)
+        running_ = false;
+    else if (clicked && !clickHeld_)
+        running_ = !running_;
+    clickHeld_ = clicked && (forward || clickHeld_);
+    if (!running_) return;
+
+    // The game runs on a full stick only
+    move.x /= length;
+    move.y /= length;
+    pad.buttons |= kPadLeftClick;
+}
+
+::io::XInputPad PadMap::pad(const ControllerState& state, bool menu) {
+    ::io::XInputPad pad = state.pad;
+    if (!state.rightGrip)
+        grip_ = 0;
+    else if (!grip_)
+        grip_ = menu ? kPadRB : kPadBack;
+    if (menu || grip_ != kPadRB) pad.buttons |= grip_;  // RB in play is the U-turn
+
+    const bool sideways = std::fabs(state.rightX) > std::fabs(state.rightY);
+    if (!sideways && state.rightY > kStickAsButton) pad.buttons |= kPadUp;
+    if (!sideways && state.rightY < -kStickAsButton) pad.buttons |= kPadDown;
+    if (!menu) return pad;
+    if (sideways && state.rightX > kStickAsButton) pad.buttons |= kPadRight;
+    if (sideways && state.rightX < -kStickAsButton) pad.buttons |= kPadLeft;
+    pad.thumbRX = stickValue(state.rightX);
+    pad.thumbRY = stickValue(state.rightY);
+    return pad;
 }
 
 ControllerState Controllers::read(XrSession session) {
@@ -143,17 +167,19 @@ ControllerState Controllers::read(XrSession session) {
         return value.currentState;
     };
 
-    const XrVector2f move = stick(kLeftStick);
+    XrVector2f move = stick(kLeftStick);
     const XrVector2f turn = stick(kRightStick);
     ::io::XInputPad& pad = state.pad;
     if (!pad.connected) return state;
 
     pad.packet = ++packet_;
+    run(button(kLeftClick), move, pad);
     pad.thumbLX = stickValue(move.x);
     pad.thumbLY = stickValue(move.y);
     pad.leftTrigger = triggerValue(axis(kLeftTrigger));
     pad.rightTrigger = triggerValue(axis(kRightTrigger));
-    state.turnStick = std::fabs(turn.x) > std::fabs(turn.y) ? turn.x : 0.0f;
+    state.rightX = turn.x;
+    state.rightY = turn.y;
 
     const auto set = [&pad](bool held, u16 mask) {
         if (held) pad.buttons |= mask;
@@ -162,13 +188,10 @@ ControllerState Controllers::read(XrSession session) {
     set(button(kB), kPadB);
     set(button(kX), kPadX);
     set(button(kY), kPadY);
-    set(button(kLeftClick), kPadLeftClick);
     set(button(kRightClick), kPadRightClick);
     set(axis(kLeftGrip) > kPressed, kPadLB);
-    state.turnAround = axis(kRightGrip) > kPressed;
-    set(turn.y > kStickAsButton && state.turnStick == 0, kPadUp);
-    set(turn.y < -kStickAsButton && state.turnStick == 0, kPadDown);
-    menuButton(button(kMenu), pad);
+    state.rightGrip = axis(kRightGrip) > kPressed;
+    set(button(kMenu), kPadStart);
     return state;
 }
 

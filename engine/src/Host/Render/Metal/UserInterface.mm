@@ -318,6 +318,12 @@ id<MTLRenderPipelineState> FirePass::pipeline(LyN::FIRe::VertexFormat format, co
         colorAttachment.rgbBlendOperation = colorAttachment.alphaBlendOperation = operation;
         colorAttachment.sourceRGBBlendFactor = colorAttachment.sourceAlphaBlendFactor = source;
         colorAttachment.destinationRGBBlendFactor = colorAttachment.destinationAlphaBlendFactor = destination;
+#ifdef ZD_VR
+        // The headset's HUD is an image of its own, whose alpha is what the HUD covers (the window's frame does not read it)
+        if (source == MTLBlendFactorSourceAlpha)
+            colorAttachment.sourceAlphaBlendFactor =
+                destination == MTLBlendFactorOne ? MTLBlendFactorZero : MTLBlendFactorOne;
+#endif
     };
 
     using BlendMode = LyN::FIRe::BlendMode;

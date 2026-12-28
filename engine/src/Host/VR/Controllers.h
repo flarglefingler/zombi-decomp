@@ -2,8 +2,6 @@
 
 #include <openxr/openxr.h>
 
-#include <chrono>
-
 #include "Abi/Input.h"
 
 // Controllers: the headset's two controllers read through OpenXR as one Xbox pad, whose table the game has
@@ -11,9 +9,21 @@
 namespace Host::VR {
 
 struct ControllerState {
-    ::io::XInputPad pad;  // connected while a controller is tracked; its right stick stays 0
-    f32 turnStick = 0;    // the right stick's x: the view's turn in steps (HeadAim)
-    bool turnAround = false;  // the right grip: the view turned round at once, for the game's U-turn (RB)
+    ::io::XInputPad pad;  // connected while a controller is tracked
+    f32 rightX = 0;       // the right stick, whose use depends on the game's state (PadMap)
+    f32 rightY = 0;
+    bool rightGrip = false;
+};
+
+// The pad the game gets. In play the right stick up and down is the D-pad's (its x turns the view, HeadAim) and the right
+// grip is Back, the inventory; in a menu they are the right stick with the whole D-pad, and RB
+class PadMap {
+public:
+    ::io::XInputPad pad(const ControllerState& state, bool menu);
+
+private:
+    u16 grip_ =
+        0;  // the right grip's button, chosen as it goes down: the press that opens the bag must not turn its page
 };
 
 class Controllers {
@@ -30,19 +40,16 @@ private:
     enum Axis { kLeftTrigger, kRightTrigger, kLeftGrip, kRightGrip, kAxisCount };
     enum Stick { kLeftStick, kRightStick, kStickCount };
 
-    void menuButton(bool held, ::io::XInputPad& pad);
-
     XrActionSet set_ = XR_NULL_HANDLE;
     XrAction buttons_[kButtonCount] = {};
     XrAction axes_[kAxisCount] = {};
     XrAction sticks_[kStickCount] = {};
     u32 packet_ = 0;
 
-    // The menu button: a short press is Start, a long one Back
-    using Clock = std::chrono::steady_clock;
-    bool menuHeld_ = false;
-    Clock::time_point menuSince_{};
-    Clock::time_point startUntil_{};
+    // The run: a click of the left stick starts it, and it lasts while the stick is held forward (the game's is a held button)
+    void run(bool clicked, XrVector2f& move, ::io::XInputPad& pad);
+    bool clickHeld_ = false;
+    bool running_ = false;
 };
 
 }  // namespace Host::VR

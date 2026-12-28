@@ -1263,11 +1263,20 @@ private:
     void headsetSteer(LyN::Input::Input& input, f32 dt) {
         Host::VR::GameLook look;
         look.cameraYaw = camera_.yaw;
+        look.menu = true;  // the front end's
+
+        // The controller's states that turn the player themselves (docs/player.md, The controller)
+        constexpr i32 kLeafLadder = 7, kLeafLocked = 8, kLeafForcedMove = 9;
         look.player = playing_ && play_.player->puppetObject() != nullptr;
         if (look.player) {
             const Gear::Mat4& body = play_.player->puppetMatrix();
             look.yaw = std::atan2(body.at(1, 1), body.at(0, 1));
-            look.pitch = play_.player->state().pitch;
+            const auto state = play_.player->state();
+            look.pitch = state.pitch;
+            look.menu = !cursorHeld_;  // the gamecode centres the cursor in play and frees it for a menu
+            look.cinematic = state.cinematicLocksInputs || state.thirdPerson;
+            look.looks = !look.menu && !look.cinematic && state.behaviour != kLeafLadder &&
+                         state.behaviour != kLeafLocked && state.behaviour != kLeafForcedMove;
         }
 
         headset_->steer(input, look, dt);
