@@ -195,6 +195,9 @@ public:
         i32 link = -1;                                              // +0xE4: the previous kept report
     };
 
+    // Reports borrow collision instances and materials until the world is replaced.
+    void initReportList();
+
     // The n-th kept report whose flags match typeMask, counting back from the newest; null if none.
     const Report* report(u32 ordinal, u32 typeMask) const;
 
@@ -288,7 +291,6 @@ private:
                      Gear::Vec3 faceNormal, u32 triangleIndex, u32 elementIndex, f32 distance, u32& localFlags);
     void pushReport(const Report& contactReport);
     void updateLinearSpeedAfterCollision(const Report& contactReport);
-    void initReportList();
 
     std::vector<Zdm> zdms_;
     u8 recCount_ = 5;
