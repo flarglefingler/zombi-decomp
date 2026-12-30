@@ -187,6 +187,10 @@ void Controllers::run(bool clicked, XrVector2f& move, ::io::XInputPad& pad) {
         grip_ = menu ? kPadRB : kPadBack;
     if (menu || grip_ != kPadRB) pad.buttons |= grip_;  // RB in play is the U-turn
 
+    if (state.leftGrip != leftGrip_) leftGripPages_ = state.leftGrip && menu;
+    leftGrip_ = state.leftGrip;
+    if (menu ? leftGripPages_ : state.leftTrigger) pad.buttons |= kPadLB;
+
     const bool sideways = std::fabs(state.rightX) > std::fabs(state.rightY);
     if (!sideways && state.rightY > kStickAsButton) pad.buttons |= kPadUp;
     if (!sideways && state.rightY < -kStickAsButton) pad.buttons |= kPadDown;
@@ -256,8 +260,8 @@ ControllerState Controllers::read(XrSession session) {
     set(button(kX), kPadX);
     set(button(kY), kPadY);
     set(button(kRightClick), kPadRightClick);
-    set(axis(kLeftGrip) > kPressed, kPadLB);
     state.rightGrip = axis(kRightGrip) > kPressed;
+    state.leftGrip = axis(kLeftGrip) > kPressed;
     state.leftTrigger = axis(kLeftTrigger) > kPressed;
     set(button(kMenu), kPadStart);
     return state;

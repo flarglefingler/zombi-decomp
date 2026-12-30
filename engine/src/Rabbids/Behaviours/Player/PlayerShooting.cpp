@@ -99,6 +99,13 @@ void BehaviourShoot::enter(bool resumed) {
 
     clip_ = weapon->clip();
     m_SignalAnimation_HaveShootSignal = !weapon->haveShootSignal();
+#ifdef ZD_VR
+    if (playable->handThrows()) {
+        // Thrown by the player's own hand, which lets go now: no animation
+        m_SignalAnimation_HaveShootSignal = true;
+        action_ = -1;
+    }
+#endif
     const bool continuous = weapon->attack(0).shootIsContinue && !weapon->clipEmpty();
     if (continuous) return;
 
@@ -170,7 +177,11 @@ i32 BehaviourShoot::update(f32 dt, bool abort) {
             const i32 weaponType = weapon->weaponType();
             if (isThrowable(weaponType)) {
                 // 0x1025E900: finish the arm animation, then select the next inventory item.
-                if (action_ == -1 || playable->puppet()->actions().notPlaying(action_)) {
+                bool thrown = action_ == -1 || playable->puppet()->actions().notPlaying(action_);
+#ifdef ZD_VR
+                if (playable->handThrows()) thrown = !weapon->shotRunning();
+#endif
+                if (thrown) {
                     playable->throwableFinished(weaponType, weapon->ammunition(), false);
                     result = kDone;
                 }
@@ -192,6 +203,9 @@ i32 BehaviourShoot::stop(i32 reason) {
     // -> vt+0x158 = 0x10051430: event 9; the game flags' bit 6 variant: [I] 0); aborted: the action
     // stopped (0x1025BFC0) unless 0x21 runs, then 2; a spent disposable is replaced.
     PlayableActor* playable = actor_;
+#ifdef ZD_VR
+    if (playable) playable->handThrowSet({});
+#endif
     if (playable) {
         if (Weapon_Entity* weapon = playable->weaponInHand()) {
             if (weapon->attack(0).shootIsContinue) weapon->continuousSound(false);  // 0x100550F0(0)

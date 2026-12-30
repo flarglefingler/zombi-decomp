@@ -226,6 +226,14 @@ i32 BehaviourArms::update(f32, bool abort) {
         if (actions.pending(kAimToNeutre)) return kRunning;
     }
 
+#ifdef ZD_VR
+    // The player's own hand shoots without the aim, whose arms leave the shot's action to its end (BehaviourArmsAim): the
+    // chambering and a throw's release are in it
+    if (actor_->handWeapon() && current == kIronSightShoot &&
+        (!actions.notPlaying(current) || actions.pending(current)))
+        return kRunning;
+#endif
+
     if (current == wanted && !actions.notPlaying(wanted)) return kRunning;
 
     play(wanted, true, false);  // 0x1000EBC0

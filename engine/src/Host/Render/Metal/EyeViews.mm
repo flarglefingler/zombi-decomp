@@ -16,6 +16,9 @@ namespace Host::Render {
 namespace {
 
 constexpr u32 kHandViewWidth = 960, kHandViewHeight = 600;  // the scanner's camera's picture, the shape of its screen
+constexpr u32 kScopeViewSize = 512;  // the scope's
+// The game's scope model's textures, T_weaponCrossbowLensIronSight_DA.tex and T_weaponCrossbowLensIronSight01_DA.tex
+constexpr u32 kScopeGlass = 0xC5D0022A, kScopeChevron = 0xC5D002AB;
 
 void mipmapsMake(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output) {
     id<MTLTexture> image = output.colorAttachments[0].texture;
@@ -161,41 +164,67 @@ void Renderer::Impl::encodeHud(const Platform::FrameTarget& target) {
     mipmapsMake(commandBuffer, output);
 }
 
-// The scanner's camera's view with the lights and without the post chain, and its movie over it
+// The scanner's camera's view with the lights and without the post chain, and its movie over it; or the scope's view, which
+// is an eye's through a lens: with the post chain
 void Renderer::Impl::encodeHandScreen(const Display& display, const Platform::FrameTarget& target, FrameStats& stats) {
     id<MTLCommandBuffer> commandBuffer = (__bridge id<MTLCommandBuffer>)target.commandBuffer.native;
     MTLRenderPassDescriptor* output = (__bridge MTLRenderPassDescriptor*)target.pass.native;
-    if (!handScreenPass) {
+    const bool scope = display.handScreen->round;
+    id<MTLRenderPipelineState> __strong& pass = scope ? scopeScreenPass : handScreenPass;
+    if (!pass) {
         MTLRenderPipelineDescriptor* descriptor = [MTLRenderPipelineDescriptor new];
         descriptor.vertexFunction = [shaderLibrary("core/utils") newFunctionWithName:@"vs_Copy"];
-        descriptor.fragmentFunction = [shaderLibrary("zd/core/hand_screen") newFunctionWithName:@"ps_HandScreen"];
+        descriptor.fragmentFunction =
+            [shaderLibrary("zd/core/hand_screen") newFunctionWithName:scope ? @"ps_ScopeScreen" : @"ps_HandScreen"];
         descriptor.colorAttachments[0].pixelFormat = metalPixelFormat(kColorFormat);
         NSError* error = nil;
-        handScreenPass = [device newRenderPipelineStateWithDescriptor:descriptor error:&error];
-        if (!handScreenPass) {
+        pass = [device newRenderPipelineStateWithDescriptor:descriptor error:&error];
+        if (!pass) {
             LOG_ERROR("hand screen pipeline: %s", error.localizedDescription.UTF8String);
             return;
         }
     }
 
+    const u32 width = scope ? kScopeViewSize : kHandViewWidth, height = scope ? kScopeViewSize : kHandViewHeight;
     handTargetsSwap();
-    ensureTargets(kHandViewWidth, kHandViewHeight);
-    viewWithoutPost = true;
-    encodeView(commandBuffer, nil, display.camera, kHandViewWidth, kHandViewHeight, true, stats);
-    viewWithoutPost = false;
+    ensureTargets(width, height);
+    if (scope) {
+        if (!scopeTarget) scopeTarget = makeTarget(metalPixelFormat(kColorFormat), width, height);
+        MTLRenderPassDescriptor* scene = [MTLRenderPassDescriptor renderPassDescriptor];
+        scene.colorAttachments[0].texture = scopeTarget;
+        scene.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+        scene.colorAttachments[0].storeAction = MTLStoreActionStore;
+        eyeView = true;
+        encodeView(commandBuffer, scene, display.camera, width, height, true, stats);
+        eyeView = false;
+    } else {
+        viewWithoutPost = true;
+        encodeView(commandBuffer, nil, display.camera, width, height, true, stats);
+        viewWithoutPost = false;
+    }
+
     const f32 inverse = 1.0f / displayGamma;
     id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, output, "vr: hand screen");
-    [encoder setRenderPipelineState:handScreenPass];
+    [encoder setRenderPipelineState:pass];
     [encoder setFragmentBytes:&inverse length:sizeof(inverse) atIndex:0];
-    [encoder setFragmentTexture:sceneRT atIndex:0];
+    [encoder setFragmentTexture:scope ? scopeTarget : sceneRT atIndex:0];
+    if (scope && assets) {
+        [encoder setFragmentTexture:texture(kScopeGlass, *assets) atIndex:1];
+        [encoder setFragmentTexture:texture(kScopeChevron, *assets) atIndex:2];
+    }
+
     [encoder setFragmentSamplerState:clampSampler atIndex:0];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     [encoder endEncoding];
     handTargetsSwap();
 
+    if (scope) {  // no prompts and no HUD
+        mipmapsMake(commandBuffer, output);
+        return;
+    }
+
     const Gear::Mat4 worldToClip =
-        display.camera.projection(f32(kHandViewWidth) / f32(kHandViewHeight), clipNear, clipFar) *
-        display.camera.view();
+        display.camera.projection(f32(width) / f32(height), clipNear, clipFar) * display.camera.view();
     encodeStr(commandBuffer, output, target.width, target.height, u32(io::kWorldTextViewport), kFullRect, nullptr,
               nullptr, &worldToClip);
     static constexpr f32 kWhole[4] = {0, 0, 1, 1};

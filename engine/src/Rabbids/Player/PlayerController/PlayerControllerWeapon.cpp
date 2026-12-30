@@ -37,6 +37,9 @@ namespace {
 
 constexpr f32 kWeaponPressBuffer = 0.3f;        // 0x3E99999A: a press kept this long
 constexpr f32 kWeaponPushLockOut = -1.35f;      // 0xBFACCCCD: after an attack, the push waits 0.35 s
+#ifdef ZD_VR
+constexpr f32 kTossRunning = 5.5f;  // metres a second: in a run, over what the pumping arms do (ours)
+#endif
 constexpr i32 kWeaponInteractionAction = 0x16;  // action 22 (the interaction's button 3)
 
 // The scope's keys in the controller's set 1 (the sniper's GamePad application, 0x100F1AAB..0x100F1F0F)
@@ -161,6 +164,19 @@ void PlayerController::weaponControl(f32 dt) {
                 attackPress_ = -1.0f;
             }
         }
+
+#ifdef ZD_VR
+        // The hand throws the throwable in it: a press of its own
+        const Gear::Vec3 toss = g_io_Interface->hands().toss;
+        if (swing_.null()) actor.handThrowSet({});  // one that the game did not let go
+        const f32 least = actor.isRunning(kBehaviourRun) ? kTossRunning : 0.0f;
+        const i32 heldType = weaponInUse ? weaponInUse->weaponType() : 0;
+        if (handWeapon && !attacking && swing_.null() && Gear::dot(toss, toss) > least * least &&
+            (heldType == kWeaponTypeGrenade || heldType == kWeaponTypeMolotov || heldType == kWeaponTypeFlare)) {
+            actor.handThrowSet(toss);
+            pressed = true;
+        }
+#endif
 
         if (pressed) {
             attackPress_ = ai.TIME_Get();  // +0x8C

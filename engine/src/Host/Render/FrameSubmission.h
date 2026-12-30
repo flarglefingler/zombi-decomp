@@ -93,11 +93,13 @@ struct Display {
     LyN::K3D::RenderParamsManager::View params;
 
 #ifdef ZD_VR
-    // The screen of the scanner in the player's hand (docs/after-finishing/vr.md), which this entry's view and players are
+    // The screen of the scanner or the scope in the player's hand (docs/after-finishing/vr.md), which this entry's view and players are
     // drawn on in place of a rectangle of the window: at its middle, the axes right, ahead and up, in metres
     struct HandScreen {
         Gear::Mat4 place;
         f32 width = 0, height = 0;
+        bool round = false;  // a scope's, with its lines and its mark; else the scanner's
+        std::string clip;  // of its player's root, drawn here alone; the window's 2D layers have the others
     };
     std::optional<HandScreen> handScreen;
 #endif

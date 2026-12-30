@@ -370,6 +370,11 @@ public:
     bool handWeapon() const { return handWeapon_; }
     bool handSwinging() const { return handSwinging_; }
 
+    // The velocity the hand throws the throwable in it with, zero for a throw of the trigger's, which is the game's
+    void handThrowSet(Gear::Vec3 velocity) { handThrow_ = velocity; }
+    Gear::Vec3 handThrow() const { return handThrow_; }
+    bool handThrows() const { return Gear::dot(handThrow_, handThrow_) > 0; }
+
     // Whether the scanner is raised in that hand: asked when it is raised (behaviour 0x47), kept until the next time
     bool scannerInHand() const { return scannerInHand_; }
     void scannerInHandSet(bool on) { scannerInHand_ = on; }
@@ -1095,10 +1100,13 @@ private:
     void handWeaponLeave();
     void handScannerHold(APPAim& scanner, HandsHeld& hands);
     void handWeaponHold(Weapon_Entity& weapon, HandsHeld& hands, f32 dt);
+    bool handScope(Weapon_Entity& weapon, const Gear::Mat4& place, Gear::Vec3 head);
     Gear::Mat4 handGunPlace(Weapon_Entity& weapon, const WeaponHold& hold, const HandsHeld& hands);
     void handSwing(Weapon_Entity& weapon, const Gear::Mat4& place, f32 dt);
     bool handSupport(const HandsHeld& hands, const Gear::Mat4& held, Gear::Vec3 spot);
     Gear::Mat4 handAim_;
+    Gear::Vec3 handThrow_;
+    bool handScoped_ = false;  // the head is behind the weapon's scope
     Gear::Vec3 handSupportAt_;  // where the left hand took what the right one holds, in its axes
     const void* handHeld_ = nullptr;  // the weapon or the scanner in the right one, of the frame before
     bool handSupports_ = false, handClosed_ = false;

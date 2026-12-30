@@ -19214,11 +19214,13 @@ type,Rabbids,,HandSide,engine/src/Rabbids/Player/PlayableActor/HandArms.h,,,inve
 type,Rabbids,,WeaponHold,engine/src/Rabbids/Player/PlayableActor/HandArms.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
 type,Rabbids,,ArmBones,engine/src/Rabbids/Player/PlayableActor/HandArms.cpp,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
 type,Rabbids,,FingerPose,engine/src/Rabbids/Player/PlayableActor/HandArms.cpp,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
-type,io,,HandScanner,engine/src/Abi/Input.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,io,,HandScreen,engine/src/Abi/Input.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::Render,,HandScreen,engine/src/Host/Render/FrameSubmission.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,RestingHeight,engine/src/Host/VR/RestingHeight.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,ViewHeading,engine/src/Host/VR/EyeCamera.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,RecentreTwist,engine/src/Host/VR/RecentreTwist.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,Swing,engine/src/Host/VR/Swing.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR,,Toss,engine/src/Host/VR/Toss.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
+type,Rabbids,,Eyepiece,engine/src/Rabbids/Player/PlayableActor/PlayableActorHand.cpp,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
 type,Host::VR,,EyeResolution,engine/src/Host/VR/EyeResolution.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Rabbids::PlayableActor,,HandPlace,engine/src/Rabbids/Player/PlayableActor/PlayableActor.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied

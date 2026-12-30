@@ -82,14 +82,14 @@ void APPAim::hold(const Gear::Mat4& aim, Gear::Vec3 grip) {
     object->matrixSetM44(&view_);
     blueLightPlace();
 
-    io::HandScanner shown;
+    io::HandScreen shown;
     shown.screen = aim;
     rowSet(shown.screen, 3, middle + up * kScreenUp - ahead * kScreenOut);
     shown.width = kScreenWidth;
     shown.height = kScreenHeight;
     shown.view = view_;
     shown.fovY = handFocal();
-    g_io_Interface->handScannerSet(shown);
+    g_io_Interface->handScreenSet(shown);
 }
 
 Gear::Vec3 APPAim::scanEye() const {

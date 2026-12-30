@@ -186,7 +186,7 @@ public:
     bool cursorCentredTake() { return pads_.cursorCentredTake(); }
 #ifdef ZD_VR
     const ::io::HandState& handState() const { return pads_.handState(); }
-    const ::io::HandScanner& handScanner() const { return pads_.handScanner(); }
+    const ::io::HandScreen& handScreen() const { return pads_.handScreen(); }
 #endif
 
     // The local time's second the gamecode reads (Abi/Inspection.h): fixed (the default: 0, so a run is

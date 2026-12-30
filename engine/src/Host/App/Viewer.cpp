@@ -1112,7 +1112,7 @@ private:
 
                 if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
 #ifdef ZD_VR
-                if (headset_ && scannerInHand()) {
+                if (headset_ && playing_ && (scannerInHand() || play_.player->handState().scope)) {
                     handScreenSet();
                     break;
                 }
@@ -1202,7 +1202,9 @@ private:
         const LyN::Camera::View* view = LyN::Camera::view(u32(LyN::Camera::windowView()));
         const bool viewed = feed_.kind == Feed::Kind::FrontEnd ? playing_ || (view && view->hasCamera)
                                                                : playing_ && feed_.kind == Feed::Kind::Play;
-        headsetScene_ = viewed && play_.player->eventVideoFrames().empty();
+        // A video on the whole window has no 3D view; one on a surface of the level (a monitor) is part of it
+        const auto wholeWindow = [](const auto& video) { return video.fullScreen && video.display == 0; };
+        headsetScene_ = viewed && std::ranges::none_of(play_.player->eventVideoFrames(), wholeWindow);
         if (headset_) headsetHeading_ = headset_->heading();
 #endif
         submission.capturePath = std::move(pngNext_);
@@ -1271,25 +1273,27 @@ private:
 
     bool scannerInHand() const { return playing_ && play_.player->handState().use == ::io::HandUse::Scanning; }
 
-    // The scanner's movie (FIRe's player 4, the GamePad's) and its camera's view on its own screen, off the window's
+    // The camera's view of the scanner or the scope in the hand on its own screen, and with it the scanner's movie (FIRe's
+    // player 4, the GamePad's)
     void handScreenSet() {
         constexpr u32 kGamePadPlayer = 4;
         std::vector<Host::Render::Renderer::Display> displays = pcPlayerDisplays(*play_.player);
         std::vector<LyN::FIRe::Player*> window = pcPlayerFire(*play_.player);
         const auto movie = std::find(window.begin(), window.end(), play_.player->firePlayer(kGamePadPlayer));
-        const ::io::HandScanner& scanner = play_.player->handScanner();
-        const Gear::Mat4& view = scanner.view;
+        const ::io::HandScreen& shown = play_.player->handScreen();
+        const Gear::Mat4& view = shown.view;
         Host::Render::Renderer::Display screen;
         screen.scene = true;
-        screen.handScreen = {scanner.screen, scanner.width, scanner.height};
+        screen.handScreen = {shown.screen, shown.width, shown.height};
         screen.camera.position = {view.m[12], view.m[13], view.m[14]};
         screen.camera.look = {view.m[4], view.m[5], view.m[6]};
         screen.camera.up = {view.m[8], view.m[9], view.m[10]};
-        screen.camera.fovY = scanner.fovY;
-        screen.camera.aspect = scanner.width / scanner.height;
-        if (movie != window.end()) {
+        screen.camera.fovY = shown.fovY;
+        screen.camera.aspect = shown.width / shown.height;
+        screen.handScreen->round = !scannerInHand();
+        if (scannerInHand() && movie != window.end()) {
             screen.fire = {*movie};
-            window.erase(movie);
+            screen.handScreen->clip = "mc_scanner";
         }
 
         displays.push_back(std::move(screen));

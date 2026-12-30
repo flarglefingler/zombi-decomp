@@ -126,6 +126,9 @@ void Weapon_Entity::dispersion(Gear::Vec3 point, Gear::Vec3& dir, Gear::Vec3 up)
             : 1.0f;
 
     openingAngle_ = (moving_ ? openingAngleMove_ : openingAngleIdle_) * precision;
+#ifdef ZD_VR
+    if (handSteady_) openingAngle_ = 0;
+#endif
     const Gear::Vec3 first = dir;
     const f32 angle = openingAngle_ * kDegreesToRadians;
     press_.angle = openingAngle_;

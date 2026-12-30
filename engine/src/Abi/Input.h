@@ -37,6 +37,7 @@ struct Hands {
     bool shove = false;  // both were pushed out ahead, this frame
     f32 swing = 0;       // metres a second of what it swings, 0 without a swing
     f32 swingAge = 0;    // seconds since that motion began
+    Gear::Vec3 toss;     // its velocity, in the frame a throw lets go
 };
 
 // STR's viewport whose entries' positions are places in the world, which each eye projects for itself
@@ -49,12 +50,14 @@ enum class HandUse { Free, Pointing, Swinging, Scanning };
 struct HandState {
     HandUse use = HandUse::Free;
     bool arms = false;  // the first-person arms are on them
+    bool both = false;  // the left one holds what the right one does
+    bool scope = false;  // the head is behind its scope, whose picture the HandScreen is
     Gear::Mat4 aim;     // the aim of what they hold, in the axes of the right one's
 };
 
-// The scanner in that hand, in the world: its screen, and the camera whose picture it shows. The matrices' axes are the
-// game's: the screen is seen looking ahead
-struct HandScanner {
+// The scanner in that hand or the scope on its weapon, in the world: the screen, and the camera whose picture it shows. The
+// matrices' axes are the game's: the screen is seen looking ahead
+struct HandScreen {
     Gear::Mat4 screen;  // at its middle
     f32 width = 0, height = 0;
     Gear::Mat4 view;
@@ -120,7 +123,7 @@ public:
 #ifdef ZD_VR
     virtual const Hands& hands() const = 0;
     virtual void handStateSet(const HandState& state) = 0;
-    virtual void handScannerSet(const HandScanner& scanner) = 0;  // while the hand's use is Scanning
+    virtual void handScreenSet(const HandScreen& screen) = 0;  // while the hand's use is Scanning, or with `scope`
 #endif
 
 protected:

@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "Rabbids/Math/Vector.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
@@ -18,6 +19,10 @@ namespace {
 
 // Radians to degrees (0x1006B530: the data's curve takes the pitch in degrees)
 constexpr f32 kDegreesPerRadian = 57.295776f;
+
+#ifdef ZD_VR
+constexpr f32 kHandThrowGain = 2.5f;  // a controller is not thrown as hard as what it stands for
+#endif
 
 }  // namespace
 
@@ -108,6 +113,15 @@ Gear::Vec3 Weapon_Entity_Disposable::projectileVelocity() const {
     // 0x1006B3F0: the last shot's direction (+0x5BC) plus the world-space offset (+0x6C0), normalised
     // (1/√(y² + x² + z²)), times the launch speed (+0x6D8), in the DLL's operand order
 #pragma clang fp contract(off)
+#ifdef ZD_VR
+    if (const auto* thrower = owner_ ? dynamic_cast<const PlayableActor*>(owner_->playableGet()) : nullptr;
+        thrower && thrower->handThrows()) {
+        // The player's own throw goes where the hand went, no harder than the game's
+        const Gear::Vec3 hand = thrower->handThrow();
+        const f32 speed = std::sqrt(Gear::dot(hand, hand));
+        return hand * (std::fmin(speed * kHandThrowGain, linearSpeed_) / speed);
+    }
+#endif
     const Gear::Vec3 direction = bulletDir();
     const f32 x = direction.x + directionOffset_.x;
     const f32 y = direction.y + directionOffset_.y;

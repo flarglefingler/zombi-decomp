@@ -39,6 +39,20 @@ constexpr f32 kPathEnd = 0.9f;             // metres from the bat's origin to th
 constexpr f32 kSupportNear = 0.17f, kSupportLeft = 0.35f;
 constexpr f32 kSupportTurns = 0.08f, kSupportTurnsFully = 0.2f;
 
+// A scope's eyepiece in its weapon's axes, in metres, as the weapon's mesh has it (m_W02_Remington770.PC.geo and
+// m_weaponCrossbow.PC.geo), and how far ahead the weapon ends
+struct Eyepiece {
+    i32 type;
+    Gear::Vec3 glass;  // its middle, a millimetre to the eye's side
+    f32 radius, end;
+};
+constexpr Eyepiece kEyepieces[] = {
+    {0x12, {-0.0004f, -0.0021f, 0.0626f}, 0.0222f, 0.9f},  // the Remington 770
+    {4, {0, -0.1168f, 0.1184f}, 0.0166f, 0.64f},  // the crossbow
+};
+constexpr f32 kScopeFov = 0.11f;  // radians: about twice as large as life with the eye 0.2 m from the glass
+constexpr f32 kScopeSeen = 0.7f;  // metres from the head to the glass
+
 // The types that are thrown or laid (HumanPuppetFPS.cpp, handIk's list)
 bool thrown(i32 type) { return (type >= 0x51 && type <= 0x55) || type == 0x12E || type == 0x12F; }
 
@@ -94,12 +108,13 @@ void PlayableActor::handUpdate(f32 dt) {
     // Without a tracked hand the arms are the game's; without the player's control they are not shown
     handArmsShow(!free && input.eyes && (!input.control || scanner), free);
     // The scanner takes the weapon's place, which is back on the arms' bone
-    if (weaponInUse_ && weaponInUse_->puppet() && arms && (scans || handStowed_)) {
+    if (weaponInUse_ && weaponInUse_->puppet() && arms && arms->kind() == kFirstPersonKind && (scans || handStowed_)) {
         const u32 shown = scans ? arms->viewportMask() & ~kFirstView : arms->viewportMask();
         g_AIFunctionTable->OBJ_SetViewportVisibility(weaponInUse_->puppet()->object, shown, ~shown);
     }
 
     handStowed_ = scans;
+    handScoped_ = false;
     io::HandState state;
     state.use = scanner ? io::HandUse::Scanning : io::HandUse::Free;
     state.arms = free;
@@ -132,8 +147,10 @@ void PlayableActor::handUpdate(f32 dt) {
         state.use = weapon->handToHand() ? io::HandUse::Swinging : io::HandUse::Pointing;
         handWeaponHold(*weapon, hands, dt);
         state.aim = aim.inverse() * handAim_;
+        state.scope = handScoped_;
     }
 
+    state.both = handSupports_;
     if (free && hands.arms) {
         HandArms::pose(*arms, hands.head, hands.bone);
         if (!handSupports_)
@@ -166,6 +183,13 @@ void PlayableActor::handArmsShow(bool hidden, bool level) {
     // On the hands the arms are at their place in the level: not drawn before it, in the first person's depth range
     HumanPuppet* arms = puppet();
     if (!arms) return;
+    if (arms->kind() != kFirstPersonKind) {
+        // The whole body, seen by a camera of the game's (the backpack): never hidden. The change of puppet gave the arms
+        // their masks and depth range again
+        handArmsHidden_ = handArmsLevel_ = false;
+        return;
+    }
+
     if (level ? arms->hasDepthRange() : handArmsLevel_) arms->depthRangeSet(!level, true);
     handArmsLevel_ = level;
 
@@ -224,10 +248,10 @@ void PlayableActor::handWeaponHold(Weapon_Entity& weapon, HandsHeld& hands, f32 
     // Nor is it drawn before the level (the depth range of the first person's): it is at its place
     if (weapon.puppet()->hasDepthRange()) weapon.puppet()->depthRangeSet(false, false);
 
-    // The trigger's swing is the arms': they and the bat play it
-    const bool bat = weapon.handToHand() != nullptr;
+    // The trigger's swing or throw is the arms': they and what they hold play it
+    const bool bat = weapon.handToHand() != nullptr, throws = thrown(weapon.weaponType());
     Gear::Mat4 place;
-    if (bat && isRunning(kBehaviourMeleeAttack)) {
+    if (bat ? isRunning(kBehaviourMeleeAttack) : throws && !handThrows() && isRunning(kBehaviourShoot)) {
         handSwinging_ = false;
         handPath_.clear();
         hands.arms = false;
@@ -235,7 +259,7 @@ void PlayableActor::handWeaponHold(Weapon_Entity& weapon, HandsHeld& hands, f32 
         return;
     }
 
-    const bool gun = !bat && !thrown(weapon.weaponType());
+    const bool gun = !bat && !throws;
     WeaponHold hold = HandArms::holdOf(*arms, weapon, gun);
     if (!hold.valid) hold.hand[kRightHand] = movedBy({}, HandArms::palmOf(kRightHand, {}) * -1.0f);
     const Gear::Vec3 right = hands.at[kRightHand];
@@ -261,6 +285,30 @@ void PlayableActor::handWeaponHold(Weapon_Entity& weapon, HandsHeld& hands, f32 
     hands.bone[kRightHand] = place * hold.hand[kRightHand];
     object->matrixSetM44(&place);
     if (bat) handSwing(weapon, place, dt);
+    handScoped_ = gun && handScope(weapon, place, axisOf(hands.head, kAxisPlace));
+    weapon.handSteadySet(gun && handSupports_ && weapon.drcHaveAimApplication());
+}
+
+bool PlayableActor::handScope(Weapon_Entity& weapon, const Gear::Mat4& place, Gear::Vec3 head) {
+    const auto* eyepiece = std::ranges::find(kEyepieces, weapon.weaponType(), &Eyepiece::type);
+    if (eyepiece == std::end(kEyepieces) || !weapon.drcHaveAimApplication()) return false;
+
+    io::HandScreen scope;
+    scope.screen = place;
+    axisSet(scope.screen, kAxisPlace, place.transformPoint(eyepiece->glass));
+    const Gear::Vec3 toHead = head - axisOf(scope.screen, kAxisPlace), ahead = axisOf(place, kAxisAhead);
+    const f32 behind = -Gear::dot(toHead, ahead), distance = std::sqrt(Gear::dot(toHead, toHead));
+    if (distance > kScopeSeen || behind < distance * 0.7f) return false;
+
+    // The camera is on the bullet's own line, past the weapon: the middle is where it hits at any distance
+    scope.width = scope.height = 2 * eyepiece->radius;
+    scope.view = handAim_;
+    const Gear::Vec3 line = axisOf(handAim_, kAxisPlace), sight = axisOf(handAim_, kAxisAhead);
+    const Gear::Vec3 end = place.transformPoint({0, eyepiece->end, 0});
+    axisSet(scope.view, kAxisPlace, line + sight * Gear::dot(end - line, sight));
+    scope.fovY = kScopeFov;
+    g_io_Interface->handScreenSet(scope);
+    return true;
 }
 
 Gear::Mat4 PlayableActor::handGunPlace(Weapon_Entity& weapon, const WeaponHold& hold, const HandsHeld& hands) {

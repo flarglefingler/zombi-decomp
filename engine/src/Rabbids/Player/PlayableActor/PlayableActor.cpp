@@ -18,6 +18,7 @@
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 // PlayableActor (source): the player's actor, rabbids::PlayableActor, the survivor the player controls.
 // This file holds its life cycle (the constructor that reads every tuning value of the reflected class, destructor,
@@ -596,6 +597,12 @@ void PlayableActor::armsStart() {
     }
 
     if (isRunning(kBehaviourDeepWater)) return;
+#ifdef ZD_VR
+    // The chambering that a reload or a change of weapon cut, as the aim's behaviour does it (0x100FA8F0)
+    if (handWeapon_ && weaponInUse_ && weaponInUse_->autoRefireReady() && !weaponInUse_->clipEmpty() &&
+        !attackActionPlaying() && canDo(kBehaviourRefire, false))
+        startDirect(handle, behaviourCreate(kBehaviourRefire));
+#endif
     bool aimPose = canDo(kBehaviourArmsAim, false);
 #ifdef ZD_VR
     aimPose =

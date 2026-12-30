@@ -641,11 +641,43 @@ void Renderer::Impl::snapshotLive(FrameSubmission& submission, u32 width, u32 he
     FirePass::displayFor(ratio, targetWidth, targetHeight, displayWidth, displayHeight);
 
     submission.fireRecorded.clear();
-    for (LyN::FIRe::Player* player : mainFire)
+#ifdef ZD_VR
+    // The scanner's own clip is on its screen, the rest of its player's movie (the health, the battery) with the 2D layers
+    const auto screen =
+        std::ranges::find_if(mainDisplays, [](const Display& display) { return display.handScreen.has_value(); });
+    const auto recordSplit = [&](LyN::FIRe::Player& player, bool onScreen) {
+        std::vector<LyN::FIRe::DisplayObject*> hidden;
+        for (const auto& [depth, child] : player.root().children())
+            if (child->visible() && (child->name() == screen->handScreen->clip) != onScreen)
+                hidden.push_back(child.get());
+        for (LyN::FIRe::DisplayObject* child : hidden) child->setVisible(false);
+        FireRecording recording = FireRecording::record(player, displayWidth, displayHeight);
+        for (LyN::FIRe::DisplayObject* child : hidden) child->setVisible(true);
+        return recording;
+    };
+    const auto split = [&](LyN::FIRe::Player* player) {
+        return screen != mainDisplays.end() && std::ranges::find(screen->fire, player) != screen->fire.end();
+    };
+#endif
+    for (LyN::FIRe::Player* player : mainFire) {
+#ifdef ZD_VR
+        if (split(player)) {
+            submission.fireRecorded.push_back(recordSplit(*player, false));
+            continue;
+        }
+#endif
         submission.fireRecorded.push_back(FireRecording::record(*player, displayWidth, displayHeight));
+    }
+
     submission.displayFireRecorded.clear();
     for (const Display& display : mainDisplays) {
         std::vector<FireRecording>& recorded = submission.displayFireRecorded.emplace_back();
+#ifdef ZD_VR
+        if (display.handScreen) {
+            for (LyN::FIRe::Player* player : display.fire) recorded.push_back(recordSplit(*player, true));
+            continue;
+        }
+#endif
         for (LyN::FIRe::Player* player : display.fire)
             recorded.push_back(FireRecording::record(*player, displayWidth, displayHeight));
     }

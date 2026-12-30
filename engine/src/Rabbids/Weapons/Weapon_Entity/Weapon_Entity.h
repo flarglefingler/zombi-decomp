@@ -128,6 +128,10 @@ public:
     // 0x100552C0: scope entry saves both opening angles and sets them to zero; scope exit
     // restores them. The scoped shot therefore has no idle or moving dispersion cone.
     void scopeSet(bool on);
+#ifdef ZD_VR
+    // Held still by both of the player's own hands: no cone either
+    void handSteadySet(bool on) { handSteady_ = on; }
+#endif
 
     // vt+0x144 (0x100576E0, WeaponEntityShots.cpp): the hits of a shot computed at the
     // press (m_ComputePafOnShoot): the aim ray from the aim matrix's origin along its view, the
@@ -702,6 +706,9 @@ protected:
     f32 openingAngleMove_ = 0;  // +0x5D4
     f32 openingAngleMoveBeforeScope_ = 0;  // +0x5D8
     f32 openingAngleIdleBeforeScope_ = 0;  // +0x5DC
+#ifdef ZD_VR
+    bool handSteady_ = false;
+#endif
     f32 automaticPrecisionX_ = 0;  // +0x5E0
     Gear::Vec3 bulletDir_;  // +0x5BC: the last bullet's direction
     bool throwableShown_ = false;  // +0x5A8, 0x100502C0 / 0x10052CC0 / 0x10059120

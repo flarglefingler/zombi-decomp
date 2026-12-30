@@ -28,7 +28,7 @@ struct Uniforms {
     float4x4 viewProjection;
     float4x4 place;
     float4 eye;
-    float4 from;  // the laser's ends; the panel's half width and half height, and 1 for an opaque one
+    float4 from;  // the laser's ends; the panel's half width and half height, and 1 for an opaque one, 2 for a scope
     float4 to;    // w: the ribbon's width
 };
 struct MeshVertex { packed_float3 position; packed_float3 normal; packed_float2 uv; };
@@ -66,16 +66,23 @@ fragment float4 panelFragment(Out in [[stage_in]], texture2d<float> image [[text
                               constant Uniforms& u [[buffer(1)]]) {
     constexpr sampler linear(filter::linear, mip_filter::linear, max_anisotropy(4));
     if (u.from.z == 0) return image.sample(linear, in.uv);
-    // The scanner's screen is far smaller in the eye than its image: four samples a pixel of the next larger mipmap keep
-    // its small print sharper than one of the right size
+    // The scanner's screen is far smaller in the eye than its image: sixteen samples a pixel of a mipmap four times too large
+    // keep its small print sharper than one of the right size
     const float2 x = dfdx(in.uv), y = dfdy(in.uv);
     float3 sum = 0;
-    for (const float2 at : {float2(-0.125, -0.375), float2(0.375, -0.125), float2(0.125, 0.375), float2(-0.375, 0.125)})
-        sum += image.sample(linear, in.uv + x * at.x + y * at.y, gradient2d(x * 0.5, y * 0.5)).rgb;
+    for (int i = 0; i < 16; ++i) {
+        const float2 at = (float2(i & 3, i >> 2) - 1.5) * 0.25;
+        sum += image.sample(linear, in.uv + x * at.x + y * at.y, gradient2d(x * 0.25, y * 0.25)).rgb;
+    }
     // And sharpened by what is around it, as the stream and the lenses soften it
-    const float3 here = sum * 0.25;
-    const float3 around = image.sample(linear, in.uv, gradient2d(x * 2.5, y * 2.5)).rgb;
-    return float4(saturate(here + (here - around) * 0.8), 1);
+    const float3 here = sum / 16;
+    const float3 around = image.sample(linear, in.uv, gradient2d(x * 2, y * 2)).rgb;
+    const float3 sharp = saturate(here + (here - around) * 0.8);
+    if (u.from.z == 1) return float4(sharp, 1);
+    // The scope: a disc, through which the weapon's own glass still shines a little
+    const float r = length(in.uv * 2 - 1);
+    const float disc = 1 - smoothstep(1 - 2 * fwidth(r), 1.0, r);
+    return float4(sharp * disc, 0.9 * disc);
 }
 
 vertex Out laserVertex(uint id [[vertex_id]], constant Uniforms& u [[buffer(1)]]) {
@@ -305,7 +312,7 @@ void EyeOverlay::draw(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> color, 
         uniforms.place = frame.screenPlace;
         uniforms.from[0] = frame.screenWidth * 0.5f;
         uniforms.from[1] = frame.screenHeight * 0.5f;
-        uniforms.from[2] = 1;
+        uniforms.from[2] = frame.screenRound ? 2 : 1;
         set();
         [encoder setRenderPipelineState:own.panel];
         [encoder setDepthStencilState:own.tests];

@@ -16,6 +16,7 @@ struct OverlayFrame {
     Gear::Mat4 panelPlace;
     f32 panelWidth = 0, panelHeight = 0;
     id<MTLTexture> screen;  // opaque, the one in the hand; null for none
+    bool screenRound = false;  // a scope's: a disc
     Gear::Mat4 screenPlace;
     f32 screenWidth = 0, screenHeight = 0;
 

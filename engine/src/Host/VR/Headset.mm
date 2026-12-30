@@ -31,6 +31,7 @@
 #include "VR/RestingHeight.h"
 #include "VR/Shove.h"
 #include "VR/Swing.h"
+#include "VR/Toss.h"
 
 namespace Host::VR {
 namespace {
@@ -227,7 +228,8 @@ struct Headset::Impl {
 
     HeadAim aim;  // the game thread's
     Shove shove;  // the game thread's
-    Swing swing;  // the game thread's
+    Swing swing;
+    Toss toss;  // the game thread's
     id<MTLTexture> previewImages[kEyes];
 
     // The frame rate line
@@ -510,6 +512,7 @@ struct Headset::Impl {
                 if (!display.handScreen) continue;
                 screened = true;
                 over.screen = handImageDrawn ? handImage : nil;  // the frame before's
+                over.screenRound = display.handScreen->round;
                 over.screenPlace = display.handScreen->place;
                 over.screenWidth = display.handScreen->width;
                 over.screenHeight = display.handScreen->height;
@@ -933,8 +936,10 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
     input.hands = {};
     input.hands.eyes = true;
     input.hands.control = game.looks;
-    const bool shoved = impl_->shove.update(hand.hands, headPose, dt);
+    // Two hands swinging or aiming one thing go ahead together too
+    const bool shoved = impl_->shove.update(hand.hands, headPose, dt) && !game.hands.both;
     impl_->swing.update(hand.hands, headPose);
+    const bool tossed = impl_->toss.update(hand.hands, headPose);
     if (hand.valid && !game.cinematic && hand.hands.valid[HandPoses::kRight]) {
         const ViewHeading heading = impl_->aim.heading();
         turnAroundHead(hand.origin, hand.eyes[0], hand.eyes[1], heading.yaw - hand.heading.yaw);
@@ -944,11 +949,17 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
         input.hands.grip = place(hand.hands.grip[HandPoses::kRight]);
         input.hands.leftTracked = hand.hands.valid[HandPoses::kLeft];
         input.hands.leftGrip = place(hand.hands.grip[HandPoses::kLeft]);
-        input.hands.leftHolds = controls.leftTrigger;
+        input.hands.leftHolds = controls.leftGrip;
         input.hands.head = place(headPose);
         input.hands.shove = shoved && !game.menu;
         input.hands.swing = impl_->swing.speed();
         input.hands.swingAge = impl_->swing.age();
+        if (tossed) {
+            Pose from = hand.hands.grip[HandPoses::kRight], to = from;
+            to.position = from.position + impl_->toss.velocity();
+            const Gear::Mat4 a = place(from), b = place(to);
+            input.hands.toss = {b.m[12] - a.m[12], b.m[13] - a.m[13], b.m[14] - a.m[14]};
+        }
     }
 
     impl_->aimError = std::max(impl_->aimError.load(), impl_->aim.largestErrorTake());

@@ -112,8 +112,8 @@ public:
     const ::io::Hands& hands() const override { return current().hands; }
     void handStateSet(const ::io::HandState& state) override { handState_ = state; }
     const ::io::HandState& handState() const { return handState_; }
-    void handScannerSet(const ::io::HandScanner& scanner) override { handScanner_ = scanner; }
-    const ::io::HandScanner& handScanner() const { return handScanner_; }
+    void handScreenSet(const ::io::HandScreen& screen) override { handScreen_ = screen; }
+    const ::io::HandScreen& handScreen() const { return handScreen_; }
 #endif
 
     void rumbleOutputSet(std::function<void(i32, u16, u16, u32)> output) { rumble_ = std::move(output); }
@@ -132,7 +132,7 @@ private:
     bool cursorCentred_ = false;
 #ifdef ZD_VR
     ::io::HandState handState_;
-    ::io::HandScanner handScanner_;
+    ::io::HandScreen handScreen_;
 #endif
 };
 

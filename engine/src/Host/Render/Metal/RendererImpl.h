@@ -1643,6 +1643,8 @@ struct Renderer::Impl {
     id<MTLTexture> handTargets[kHandTargets];
     u32 handTargetSizes[4] = {};
     id<MTLRenderPipelineState> handScreenPass;
+    id<MTLRenderPipelineState> scopeScreenPass;
+    id<MTLTexture> scopeTarget;  // the scope's view after the post chain, before the display's gamma
     bool viewWithoutPost = false;  // encodeView ends with the tone mapping, in sceneRT
     bool eyeView = false;  // encodeView draws for an eye
     id<MTLRenderPipelineState> eyeResolvePass;
