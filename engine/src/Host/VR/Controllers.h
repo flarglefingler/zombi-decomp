@@ -27,10 +27,11 @@ struct ControllerState {
     f32 rightX = 0;       // the right stick, whose use depends on the game's state (PadMap)
     f32 rightY = 0;
     bool rightGrip = false;
+    bool leftTrigger = false;  // in play the left hand's hold (PadMap)
 };
 
 // The pad the game gets. In play the right stick up and down is the D-pad's (its x turns the view, HeadAim) and the right
-// grip is Back, the inventory; in a menu they are the right stick with the whole D-pad, and RB
+// grip is Back, the inventory, and the left trigger is the left hand's hold, not the pad's; in a menu they are the right stick with the whole D-pad, and RB
 class PadMap {
 public:
     ::io::XInputPad pad(const ControllerState& state, bool menu);

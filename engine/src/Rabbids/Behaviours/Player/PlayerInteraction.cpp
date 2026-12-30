@@ -1065,7 +1065,7 @@ void BehaviourScanner::updateRaised(PlayableActor& actor, HumanPuppet* puppet, b
     // In the player's own hand (APPAim::hold): the body and the look stay the player's
     if (actor.scannerInHand()) {
         const APPAim* application = scanner();
-        if (OBJ* model = application && application->held() ? application->scannerObject() : nullptr)
+        if (OBJ* model = application && application->shown() ? application->scannerObject() : nullptr)
             model->controlRenderSet(true);
         if ((!actor.scannerRaised() || !keyHeld(actor)) && cameraSettled) {
             timer_ = 0.0f;

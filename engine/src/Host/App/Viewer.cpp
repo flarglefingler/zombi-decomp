@@ -1269,7 +1269,7 @@ private:
     bool headsetScene_ = false;  // the frame handed over has a 3D view to show in it
     Host::VR::ViewHeading headsetHeading_;  // and its heading
 
-    bool scannerInHand() const { return playing_ && play_.player->handUse() == ::io::HandUse::Scanning; }
+    bool scannerInHand() const { return playing_ && play_.player->handState().use == ::io::HandUse::Scanning; }
 
     // The scanner's movie (FIRe's player 4, the GamePad's) and its camera's view on its own screen, off the window's
     void handScreenSet() {
@@ -1312,7 +1312,7 @@ private:
             look.yaw = std::atan2(body.at(1, 1), body.at(0, 1));
             const auto state = play_.player->state();
             look.pitch = state.pitch;
-            look.handUse = play_.player->handUse();
+            look.hands = play_.player->handState();
             look.menu = !cursorHeld_;  // the gamecode centres the cursor in play and frees it for a menu
             look.cinematic = state.cinematicLocksInputs || state.thirdPerson;
             look.looks = !look.menu && !look.cinematic && state.behaviour != kLeafLadder &&

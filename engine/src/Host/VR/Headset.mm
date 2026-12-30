@@ -215,7 +215,8 @@ struct Headset::Impl {
         HeadOrigin origin;
         ViewHeading heading;
     } handView;  // the hands as the last eyes saw them
-    std::atomic<::io::HandUse> handUse{::io::HandUse::Free};  // the game's
+    ::io::HandState handState;  // the game's, under inputMutex
+    bool control = false;       // the player moves freely, the same
     struct Pointer {
         bool on = false;
         f32 x = 0, y = 0;            // 0 to 1 across the panel's image, y down
@@ -565,10 +566,17 @@ struct Headset::Impl {
                 frame.panelPlace.m[12 + axis] += frame.panelPlace.m[4 + axis] * kHudDistance;
         }
 
+        ::io::HandState state;
+        {
+            const std::lock_guard<std::mutex> lock(inputMutex);
+            if (control) state = handState;
+            if (handState.use == ::io::HandUse::Scanning) state.use = handState.use;
+        }
+
         for (int hand = 0; hand < HandPoses::kHandCount; ++hand) {
             if (!held.valid[hand]) continue;
-            // A weapon or the scanner takes the right one's place
-            if (hand == HandPoses::kRight && !still && handUse != ::io::HandUse::Free) continue;
+            // The arms take their place, and a weapon or the scanner the right one's
+            if (!still && (state.arms || (hand == HandPoses::kRight && state.use != ::io::HandUse::Free))) continue;
             Pose pose = held.aim[hand];
             pose.position = held.grip[hand].position;
             frame.controllers[hand] = {true, place(pose)};
@@ -576,8 +584,9 @@ struct Headset::Impl {
 
         Pointer found;
         if (held.valid[HandPoses::kRight] &&
-            (still || handUse == ::io::HandUse::Free || handUse == ::io::HandUse::Pointing)) {
-            const Gear::Mat4 aimed = place(held.aim[HandPoses::kRight]);
+            (still || state.use == ::io::HandUse::Free || state.use == ::io::HandUse::Pointing)) {
+            Gear::Mat4 aimed = place(held.aim[HandPoses::kRight]);
+            if (!still) aimed = aimed * state.aim;
             const Gear::Vec3 from{aimed.m[12], aimed.m[13], aimed.m[14]};
             const Gear::Vec3 along{aimed.m[4], aimed.m[5], aimed.m[6]};
             f32 length = still ? kMenuLaserLength : kLaserLength;
@@ -881,12 +890,13 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
         hand = impl_->handView;
         head = impl_->head;
         controls = impl_->controls;
+        impl_->handState = game.hands;
+        impl_->control = game.looks;
     }
 
     impl_->menu = game.menu;
     if (game.player != impl_->hadPlayer) impl_->recentre = true;
     impl_->hadPlayer = game.player;
-    impl_->handUse = game.handUse;
     // The headset is the game's display: it does not pause when the Mac's window is not the active one
     input.windowActive = true;
     const Pose headPose = headOf(hand.eyes);
@@ -919,21 +929,26 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
     const MouseMove move = impl_->aim.update(head, game, turnStick, dt);
     input.mouseX += move.x;
     input.mouseY += move.y;
-    // The right hand for the gamecode, turned with the view as the next eyes will be
+    // The hands for the gamecode, turned with the view as the next eyes will be
     input.hands = {};
     input.hands.eyes = true;
+    input.hands.control = game.looks;
     const bool shoved = impl_->shove.update(hand.hands, headPose, dt);
     impl_->swing.update(hand.hands, headPose);
     if (hand.valid && !game.cinematic && hand.hands.valid[HandPoses::kRight]) {
         const ViewHeading heading = impl_->aim.heading();
         turnAroundHead(hand.origin, hand.eyes[0], hand.eyes[1], heading.yaw - hand.heading.yaw);
-        input.hands = {true,
-                       true,
-                       placeInGame({}, heading, hand.hands.aim[HandPoses::kRight], hand.origin),
-                       placeInGame({}, heading, hand.hands.grip[HandPoses::kRight], hand.origin),
-                       shoved && !game.menu,
-                       impl_->swing.speed(),
-                       impl_->swing.age()};
+        const auto place = [&](const Pose& pose) { return placeInGame({}, heading, pose, hand.origin); };
+        input.hands.tracked = true;
+        input.hands.aim = place(hand.hands.aim[HandPoses::kRight]);
+        input.hands.grip = place(hand.hands.grip[HandPoses::kRight]);
+        input.hands.leftTracked = hand.hands.valid[HandPoses::kLeft];
+        input.hands.leftGrip = place(hand.hands.grip[HandPoses::kLeft]);
+        input.hands.leftHolds = controls.leftTrigger;
+        input.hands.head = place(headPose);
+        input.hands.shove = shoved && !game.menu;
+        input.hands.swing = impl_->swing.speed();
+        input.hands.swingAge = impl_->swing.age();
     }
 
     impl_->aimError = std::max(impl_->aimError.load(), impl_->aim.largestErrorTake());

@@ -190,7 +190,11 @@ void Controllers::run(bool clicked, XrVector2f& move, ::io::XInputPad& pad) {
     const bool sideways = std::fabs(state.rightX) > std::fabs(state.rightY);
     if (!sideways && state.rightY > kStickAsButton) pad.buttons |= kPadUp;
     if (!sideways && state.rightY < -kStickAsButton) pad.buttons |= kPadDown;
-    if (!menu) return pad;
+    if (!menu) {
+        pad.leftTrigger = 0;
+        return pad;
+    }
+
     if (sideways && state.rightX > kStickAsButton) pad.buttons |= kPadRight;
     if (sideways && state.rightX < -kStickAsButton) pad.buttons |= kPadLeft;
     pad.thumbRX = stickValue(state.rightX);
@@ -254,6 +258,7 @@ ControllerState Controllers::read(XrSession session) {
     set(button(kRightClick), kPadRightClick);
     set(axis(kLeftGrip) > kPressed, kPadLB);
     state.rightGrip = axis(kRightGrip) > kPressed;
+    state.leftTrigger = axis(kLeftTrigger) > kPressed;
     set(button(kMenu), kPadStart);
     return state;
 }

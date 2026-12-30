@@ -8,15 +8,17 @@
 #include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Player/PlayableActor/HandArms.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.h"
 
-// PlayableActor's weapon in the player's own hand (ZD_VR builds, docs/after-finishing/vr.md). Ours, not the game's: with a
-// tracked right hand the first-person weapon leaves the arms, which are hidden, and follows the hand; its aim is the
-// hand's instead of the camera's, and a swing of the hand is a swing of the bat.
+// PlayableActor's weapon and arms in the player's own hands (ZD_VR builds, docs/after-finishing/vr.md). Ours, not the game's:
+// while the player moves freely and the right hand is tracked, the first-person arms are on the hands (HandArms), the
+// weapon is held by the right one as the character holds it, and the left one can take it too. The aim is the weapon's
+// instead of the camera's, and a swing of the hand is a swing of the bat.
 #ifdef ZD_VR
 
 namespace Rabbids {
@@ -24,78 +26,129 @@ namespace {
 
 constexpr int kFirstPersonKind = 1;
 constexpr u32 kAimChannel = 0x40;
-constexpr int kStaminaHandToHandBash = 2;   // updateStamina's kind
-constexpr u32 kFirstView = 1;               // the player's view, in a viewport mask
-constexpr f32 kMuzzleReach = 0.2f;          // metres: a muzzle further from the weapon's own line is not taken
-constexpr f32 kBatSlide = 0.08f;            // metres: one fist near the end, not the upper of two
-constexpr f32 kSwingRunning = 9.0f;  // metres a second: in a run, over what the pumping arms do
-constexpr f32 kPathKept = 0.3f;      // seconds
-constexpr f32 kPathJump = 0.7f;      // metres between two places of the bat's end: the view turned in a step
-constexpr f32 kPathEnd = 0.9f;       // metres from the hand to that end
+constexpr int kStaminaHandToHandBash = 2;  // updateStamina's kind
+constexpr u32 kFirstView = 1;              // the player's view, in a viewport mask
+constexpr f32 kMuzzleReach = 0.2f;         // metres: a muzzle further from the weapon's own line is not taken
+constexpr f32 kSwingRunning = 9.0f;        // metres a second: in a run, over what the pumping arms do
+constexpr f32 kPathKept = 0.3f;            // seconds
+constexpr f32 kPathJump = 0.7f;            // metres between two places of the bat's end: the view turned in a step
+constexpr f32 kPathEnd = 0.9f;             // metres from the bat's origin to that end
 
-enum Axis { kRight, kAhead, kUp, kPlace };
+// The left hand on what the right one holds, in metres: how near the character's place for it closes on it, how far it lets
+// go, and the distances between the hands from which it begins to turn it and turns it fully
+constexpr f32 kSupportNear = 0.17f, kSupportLeft = 0.35f;
+constexpr f32 kSupportTurns = 0.08f, kSupportTurnsFully = 0.2f;
 
-Gear::Vec3 axisOf(const Gear::Mat4& matrix, Axis axis) {
-    return {matrix.m[axis * 4], matrix.m[axis * 4 + 1], matrix.m[axis * 4 + 2]};
+// The types that are thrown or laid (HumanPuppetFPS.cpp, handIk's list)
+bool thrown(i32 type) { return (type >= 0x51 && type <= 0x55) || type == 0x12E || type == 0x12F; }
+
+Gear::Mat4 movedBy(Gear::Mat4 matrix, Gear::Vec3 offset) {
+    axisSet(matrix, kAxisPlace, axisOf(matrix, kAxisPlace) + offset);
+    return matrix;
 }
 
-void axisSet(Gear::Mat4& matrix, Axis axis, Gear::Vec3 value) {
-    matrix.m[axis * 4] = value.x;
-    matrix.m[axis * 4 + 1] = value.y;
-    matrix.m[axis * 4 + 2] = value.z;
+// An untracked left hand: at the hip
+Gear::Mat4 gripAtRest(const Gear::Mat4& head) {
+    Gear::Vec3 right = axisOf(head, kAxisRight);
+    right.z = 0;
+    right = Gear::normalize(right);
+    const Gear::Vec3 ahead{-right.y, right.x, 0};
+    Gear::Mat4 grip;
+    axisSet(grip, kAxisRight, right);
+    axisSet(grip, kAxisAhead, {0, 0, 1});
+    axisSet(grip, kAxisUp, ahead * -1.0f);
+    axisSet(grip, kAxisPlace, axisOf(head, kAxisPlace) - right * 0.25f + ahead * 0.15f - Gear::Vec3{0, 0, 0.65f});
+    return grip;
 }
 
 }  // namespace
 
+// In the world
+struct PlayableActor::HandsHeld {
+    Gear::Mat4 head, grip;  // the right one's
+    Gear::Vec3 at[kHandSides];  // the middles of the fists
+    Gear::Mat4 bone[kHandSides];  // the arms' hands
+    bool leftHolds = false, leftCloses = false;  // closed, and just now
+    bool fingersAim = false;  // the left one's are the aiming animation's
+    bool arms = true;  // the arms go to the hands
+};
+
 void PlayableActor::handUpdate(f32 dt) {
     HumanPuppet* arms = puppet();
-    const io::Hands& hand = g_io_Interface->hands();
-    const bool tracked = hand.tracked && camera_ && arms && arms->kind() == kFirstPersonKind;
+    const io::Hands& input = g_io_Interface->hands();
+    const bool tracked = input.tracked && camera_ && arms && arms->kind() == kFirstPersonKind;
+    const bool free = tracked && input.control;
     const bool scans = scannerRaised_ && scannerInHand_;
-    handArmsHide(tracked || scans);
-    Gear::Mat4 camera;
-    if (tracked) {
-        camera_->object->matrixGetM44(&camera);
-        handAim_ = hand.aim;
-        axisSet(handAim_, kPlace, axisOf(hand.aim, kPlace) + axisOf(camera, kPlace));
-    }
-
-    const Gear::Vec3 eye = axisOf(camera, kPlace);
     DRCManager* drc = scans ? DRCManager::instance() : nullptr;
     APPAim* scanner = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
-    if (scanner && scanner->held()) {
-        handWeaponLeave();
-        if (tracked) scanner->hold(handAim_, axisOf(hand.grip, kPlace) + eye);  // else where it was
-        g_io_Interface->handUseSet(io::HandUse::Scanning);
-        return;
-    }
+    if (scanner && !scanner->held()) scanner = nullptr;  // not up yet
 
     // Put away, the weapon in use is not the arms' (0x100E62B0)
-    Weapon_Entity* weapon = arms && arms->weapon() == weaponInUse_ ? weaponInUse_ : nullptr;
-    if (!tracked || !weapon || !weapon->puppet() || weapon->puppet()->kind() != kFirstPersonKind) {
-        handWeaponLeave();
-        g_io_Interface->handUseSet(io::HandUse::Free);
+    Weapon_Entity* weapon = free && !scans && arms->weapon() == weaponInUse_ ? weaponInUse_ : nullptr;
+    if (weapon && (!weapon->puppet() || weapon->puppet()->kind() != kFirstPersonKind)) weapon = nullptr;
+    if (!weapon) handWeaponLeave();
+    const void* const held = scanner ? static_cast<const void*>(scanner) : weapon;
+    if (held != handHeld_) handSupports_ = false;
+    handHeld_ = held;
+
+    // Without a tracked hand the arms are the game's; without the player's control they are not shown
+    handArmsShow(!free && input.eyes && (!input.control || scanner), free);
+    // The scanner takes the weapon's place, which is back on the arms' bone
+    if (weaponInUse_ && weaponInUse_->puppet() && arms && (scans || handStowed_)) {
+        const u32 shown = scans ? arms->viewportMask() & ~kFirstView : arms->viewportMask();
+        g_AIFunctionTable->OBJ_SetViewportVisibility(weaponInUse_->puppet()->object, shown, ~shown);
+    }
+
+    handStowed_ = scans;
+    io::HandState state;
+    state.use = scanner ? io::HandUse::Scanning : io::HandUse::Free;
+    state.arms = free;
+    if (!tracked) {
+        g_io_Interface->handStateSet(state);
         return;
     }
 
-    // The aim's channel, without which nothing shoots or swings (0x100DC1F0): the hand always aims
-    behaviourMaskSet(behaviours().mask() | kAimChannel);
-    if (!handWeapon_) handPath_.clear();
-    handWeapon_ = true;
-    arms->weaponLinkBreak();
+    Gear::Mat4 camera;
+    camera_->object->matrixGetM44(&camera);
+    const Gear::Vec3 eye = axisOf(camera, kAxisPlace);
+    const Gear::Mat4 aim = movedBy(input.aim, eye);
+    handAim_ = aim;
 
-    // The arms' visibility went to what was linked to them
-    const u32 shown = arms->viewportMask();
-    g_AIFunctionTable->OBJ_SetViewportVisibility(weapon->puppet()->object, shown, ~shown);
-    // Nor is it drawn before the level (the depth range of the first person's): it is at its place
-    if (weapon->puppet()->hasDepthRange()) weapon->puppet()->depthRangeSet(false, false);
-    if (weapon->handToHand()) {
-        g_io_Interface->handUseSet(io::HandUse::Swinging);
-        handSwing(*weapon, hand.grip, eye, dt);
-    } else {
-        g_io_Interface->handUseSet(io::HandUse::Pointing);
-        handGunPlace(*weapon, axisOf(hand.grip, kPlace) + eye);
+    HandsHeld hands;
+    hands.head = movedBy(input.head, eye);
+    hands.grip = movedBy(input.grip, eye);
+    const Gear::Mat4 leftGrip = input.leftTracked ? movedBy(input.leftGrip, eye) : gripAtRest(hands.head);
+    hands.at[kLeftHand] = axisOf(leftGrip, kAxisPlace);
+    hands.at[kRightHand] = axisOf(hands.grip, kAxisPlace);
+    hands.bone[kLeftHand] = HandArms::handOnGrip(kLeftHand, leftGrip);
+    hands.bone[kRightHand] = HandArms::handOnGrip(kRightHand, hands.grip);
+    hands.leftHolds = input.leftTracked && input.leftHolds;
+    hands.leftCloses = hands.leftHolds && !handClosed_;
+    handClosed_ = hands.leftHolds;
+
+    if (scanner) {
+        handScannerHold(*scanner, hands);
+    } else if (weapon) {
+        state.use = weapon->handToHand() ? io::HandUse::Swinging : io::HandUse::Pointing;
+        handWeaponHold(*weapon, hands, dt);
+        state.aim = aim.inverse() * handAim_;
     }
+
+    if (free && hands.arms) {
+        HandArms::pose(*arms, hands.head, hands.bone);
+        if (!handSupports_)
+            HandArms::fingersRest(*arms, kLeftHand);
+        else if (scanner)
+            HandArms::fingersPad(*arms, kLeftHand);
+        else if (hands.fingersAim)
+            HandArms::fingersAim(*arms, kLeftHand);
+        if (scanner)
+            HandArms::fingersPad(*arms, kRightHand);
+        else if (!held)
+            HandArms::fingersRest(*arms, kRightHand);
+    }
+
+    g_io_Interface->handStateSet(state);
 }
 
 void PlayableActor::handWeaponLeave() {
@@ -109,55 +162,136 @@ void PlayableActor::handWeaponLeave() {
     handWeapon_ = handSwinging_ = false;
 }
 
-void PlayableActor::handArmsHide(bool hidden) {
+void PlayableActor::handArmsShow(bool hidden, bool level) {
+    // On the hands the arms are at their place in the level: not drawn before it, in the first person's depth range
     HumanPuppet* arms = puppet();
-    if (!arms || (!hidden && !handArmsHidden_)) return;
+    if (!arms) return;
+    if (level ? arms->hasDepthRange() : handArmsLevel_) arms->depthRangeSet(!level, true);
+    handArmsLevel_ = level;
+
+    if (!hidden && !handArmsHidden_) return;
     handArmsHidden_ = hidden;
     const u32 shown = hidden ? arms->viewportMask() & ~kFirstView : arms->viewportMask();
     g_AIFunctionTable->OBJ_SetViewportVisibility(arms->object, shown, ~shown);
 }
 
-void PlayableActor::handGunPlace(Weapon_Entity& weapon, Gear::Vec3 grip) {
-    // The barrel on the aim's line, the handle as far along it as the hand is
-    OBJ* object = weapon.puppet()->object;
-    Gear::Mat4 now;
-    object->matrixGetM44(&now);
-    weapon.matrixUpdate();
-    const Gear::Vec3 muzzle = axisOf(weapon.matrix(), kPlace) - axisOf(now, kPlace);
-    f32 side = Gear::dot(muzzle, axisOf(now, kRight)), height = Gear::dot(muzzle, axisOf(now, kUp));
-    if (std::fabs(side) > kMuzzleReach || std::fabs(height) > kMuzzleReach) side = height = 0;
+// Whether the left hand holds what the right one does. `held` is that thing's place, `spot` where the character has the left
+bool PlayableActor::handSupport(const HandsHeld& hands, const Gear::Mat4& held, Gear::Vec3 spot) {
+    const Gear::Vec3 left = hands.at[kLeftHand], away = left - spot;
+    const f32 distance = std::sqrt(Gear::dot(away, away));
+    if (hands.leftCloses && distance < kSupportNear) {
+        handSupports_ = true;
+        handSupportAt_ = held.inverse().transformPoint(left);  // kept, so that taking it does not turn it
+    } else if (!hands.leftHolds || distance > kSupportLeft) {
+        handSupports_ = false;
+    }
 
-    const Gear::Vec3 from = axisOf(handAim_, kPlace), ahead = axisOf(handAim_, kAhead);
-    Gear::Mat4 place = handAim_;
-    axisSet(place, kPlace,
-            from + ahead * Gear::dot(grip - from, ahead) - axisOf(handAim_, kRight) * side -
-                axisOf(handAim_, kUp) * height);
-    object->matrixSetM44(&place);
+    return handSupports_;
 }
 
-void PlayableActor::handSwing(Weapon_Entity& weapon, const Gear::Mat4& grip, Gear::Vec3 eye, f32 dt) {
-    // The trigger's swing is the arms': the bat goes with their bone while it plays
+void PlayableActor::handScannerHold(APPAim& scanner, HandsHeld& hands) {
+    const Gear::Vec3 right = hands.at[kRightHand];
+    Gear::Mat4 pad = handAim_;
+    axisSet(pad, kAxisPlace, right);
+    const Gear::Vec3 leftEdge = right - axisOf(pad, kAxisRight) * APPAim::handSpan();
+    const bool both = handSupport(hands, pad, leftEdge);
+    if (both) {
+        const Gear::Vec3 from = pad.transformPoint(handSupportAt_) - right, to = hands.at[kLeftHand] - right;
+        pad = turnedToward(pad, right, from, to);
+    }
+
+    hands.bone[kRightHand] = HandArms::handOnPad(pad);
+    if (both) {
+        const Gear::Vec3 toMiddle = axisOf(pad, kAxisRight) * (-0.5f * APPAim::handSpan());
+        hands.bone[kLeftHand] = HandArms::mirrored(hands.bone[kRightHand], movedBy(pad, toMiddle));
+    }
+
+    scanner.hold(pad, right);
+}
+
+void PlayableActor::handWeaponHold(Weapon_Entity& weapon, HandsHeld& hands, f32 dt) {
+    // The aim's channel, without which nothing shoots or swings (0x100DC1F0): the hand always aims
+    HumanPuppet* arms = puppet();
+    behaviourMaskSet(behaviours().mask() | kAimChannel);
+    if (!handWeapon_) handPath_.clear();
+    handWeapon_ = true;
+    arms->weaponLinkBreak();
+
+    // The arms' visibility went to what was linked to them
+    const u32 shown = arms->viewportMask();
     OBJ* object = weapon.puppet()->object;
-    auto* bat = dynamic_cast<Weapon_Entity_HandToHand*>(weapon.handToHand());
-    if (isRunning(kBehaviourMeleeAttack) || !bat) {
+    g_AIFunctionTable->OBJ_SetViewportVisibility(object, shown, ~shown);
+    // Nor is it drawn before the level (the depth range of the first person's): it is at its place
+    if (weapon.puppet()->hasDepthRange()) weapon.puppet()->depthRangeSet(false, false);
+
+    // The trigger's swing is the arms': they and the bat play it
+    const bool bat = weapon.handToHand() != nullptr;
+    Gear::Mat4 place;
+    if (bat && isRunning(kBehaviourMeleeAttack)) {
         handSwinging_ = false;
         handPath_.clear();
-        Gear::Mat4 bone;
-        if (puppet()->weaponBoneGet(weapon, bone)) object->matrixSetM44(&bone);
+        hands.arms = false;
+        if (arms->weaponBoneGet(weapon, place)) object->matrixSetM44(&place);
         return;
     }
 
-    const Gear::Vec3 along = axisOf(grip, kAhead);
-    Gear::Mat4 place = grip;  // the bat's length is its Z
-    axisSet(place, kUp, along);
-    axisSet(place, kAhead, axisOf(grip, kUp) * -1.0f);
-    axisSet(place, kPlace, axisOf(grip, kPlace) + eye + along * kBatSlide);
+    const bool gun = !bat && !thrown(weapon.weaponType());
+    WeaponHold hold = HandArms::holdOf(*arms, weapon, gun);
+    if (!hold.valid) hold.hand[kRightHand] = movedBy({}, HandArms::palmOf(kRightHand, {}) * -1.0f);
+    const Gear::Vec3 right = hands.at[kRightHand];
+    if (gun) {
+        place = handGunPlace(weapon, hold, hands);
+    } else {
+        place = hands.bone[kRightHand] * hold.hand[kRightHand].inverse();
+        // A bat along the controller's handle (its length is its Z)
+        if (bat) place = turnedToward(place, right, axisOf(place, kAxisUp), axisOf(hands.grip, kAxisAhead));
+    }
+
+    const Gear::Vec3 spot = place.transformPoint(HandArms::palmOf(kLeftHand, hold.hand[kLeftHand]));
+    if (hold.valid && (gun || bat) && handSupport(hands, place, spot)) {
+        const Gear::Vec3 from = place.transformPoint(handSupportAt_) - right, to = hands.at[kLeftHand] - right;
+        const f32 apart = std::sqrt(Gear::dot(from, from));
+        const f32 part = std::clamp((apart - kSupportTurns) / (kSupportTurnsFully - kSupportTurns), 0.0f, 1.0f);
+        place = turnedToward(place, right, from, to, part);
+        if (gun) handAim_ = turnedToward(handAim_, right, from, to, part);
+        hands.bone[kLeftHand] = place * hold.hand[kLeftHand];
+        hands.fingersAim = gun;
+    }
+
+    hands.bone[kRightHand] = place * hold.hand[kRightHand];
     object->matrixSetM44(&place);
-    if (dt <= 0) return;
+    if (bat) handSwing(weapon, place, dt);
+}
+
+Gear::Mat4 PlayableActor::handGunPlace(Weapon_Entity& weapon, const WeaponHold& hold, const HandsHeld& hands) {
+    // The barrel parallel to the controller's aim, the character's right palm in the player's
+    Gear::Mat4 now;
+    weapon.puppet()->object->matrixGetM44(&now);
+    weapon.matrixUpdate();
+    const Gear::Vec3 muzzle = axisOf(weapon.matrix(), kAxisPlace) - axisOf(now, kAxisPlace);
+    f32 side = Gear::dot(muzzle, axisOf(now, kAxisRight)), height = Gear::dot(muzzle, axisOf(now, kAxisUp));
+    if (std::fabs(side) > kMuzzleReach || std::fabs(height) > kMuzzleReach) side = height = 0;
+
+    const Gear::Vec3 right = hands.at[kRightHand];
+    Gear::Mat4 place = handAim_;
+    axisSet(place, kAxisPlace, {});
+    axisSet(place, kAxisPlace, right - place.transformPoint(HandArms::palmOf(kRightHand, hold.hand[kRightHand])));
+
+    // The aim is the barrel's line, from beside the hand
+    const Gear::Vec3 ahead = axisOf(place, kAxisAhead);
+    const Gear::Vec3 barrel =
+        axisOf(place, kAxisPlace) + axisOf(place, kAxisRight) * side + axisOf(place, kAxisUp) * height;
+    axisSet(handAim_, kAxisPlace, barrel + ahead * Gear::dot(right - barrel, ahead));
+    return place;
+}
+
+void PlayableActor::handSwing(Weapon_Entity& weapon, const Gear::Mat4& place, f32 dt) {
+    auto* bat = dynamic_cast<Weapon_Entity_HandToHand*>(weapon.handToHand());
+    if (!bat || dt <= 0) return;
     if (!handPath_.empty()) {
         const Gear::Mat4& last = handPath_.back().place;
-        const Gear::Vec3 moved =
-            axisOf(place, kPlace) + axisOf(place, kUp) * kPathEnd - axisOf(last, kPlace) - axisOf(last, kUp) * kPathEnd;
+        const Gear::Vec3 moved = axisOf(place, kAxisPlace) + axisOf(place, kAxisUp) * kPathEnd -
+                                 axisOf(last, kAxisPlace) - axisOf(last, kAxisUp) * kPathEnd;
         if (Gear::dot(moved, moved) > kPathJump * kPathJump) handPath_.clear();
     }
 

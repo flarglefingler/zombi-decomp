@@ -19,7 +19,7 @@ struct HeadLook {
 
 // Where the game looks after its last frame
 struct GameLook {
-    ::io::HandUse handUse = ::io::HandUse::Free;
+    ::io::HandState hands;
     bool player = false;     // there is a player to aim
     bool looks = false;      // the player takes the look input: not in a vault, on a ladder or in a menu
     bool cinematic = false;  // the game moves the camera by itself

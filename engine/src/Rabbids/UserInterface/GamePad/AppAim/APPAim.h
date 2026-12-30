@@ -106,8 +106,10 @@ public:
 #ifdef ZD_VR
     // The scanner in the player's own hand (AppAimHand.cpp): out, and put where the hand is, once a frame. `aim` is where
     // the hand points, `grip` its fist
-    bool held() const;
+    bool shown() const;  // it may be shown in the hand
+    bool held() const;   // its model is, and its screen with it
     void hold(const Gear::Mat4& aim, Gear::Vec3 grip);
+    static f32 handSpan();  // between the two edges' fists
 #endif
 
     // 0x101DB2D0: the door hacking device (+0x196) on a code lock (types 0x12, 0x16) or its scan (+0x3D0)

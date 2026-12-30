@@ -22,13 +22,18 @@ struct XInputPad {
 };
 
 #ifdef ZD_VR
-// Ours, not the exe's (docs/after-finishing/vr.md): the player's hands in a headset. The matrices are the right one's: their axes are the game's
+// Ours, not the exe's (docs/after-finishing/vr.md): the player's hands in a headset. The matrices' axes are the game's
 // (X right, Y ahead, Z up); their places are from the player's camera's, in the world's directions.
 struct Hands {
     bool eyes = false;  // the level is drawn for a headset's eyes: STR shows kWorldTextViewport's entries
-    bool tracked = false;
-    Gear::Mat4 aim;   // where it points
-    Gear::Mat4 grip;  // in the fist, ahead along what it holds
+    bool control = false;  // the player moves freely: no menu, cinematic, ladder or forced move
+    bool tracked = false;  // the right one
+    Gear::Mat4 aim;        // where it points
+    Gear::Mat4 grip;       // in the fist, ahead along what it holds
+    bool leftTracked = false;
+    Gear::Mat4 leftGrip;
+    bool leftHolds = false;  // it is closed on what is near
+    Gear::Mat4 head;
     bool shove = false;  // both were pushed out ahead, this frame
     f32 swing = 0;       // metres a second of what it swings, 0 without a swing
     f32 swingAge = 0;    // seconds since that motion began
@@ -39,6 +44,13 @@ constexpr i64 kWorldTextViewport = 0x40;
 
 // What the gamecode has put in that hand
 enum class HandUse { Free, Pointing, Swinging, Scanning };
+
+// What the gamecode makes of the hands
+struct HandState {
+    HandUse use = HandUse::Free;
+    bool arms = false;  // the first-person arms are on them
+    Gear::Mat4 aim;     // the aim of what they hold, in the axes of the right one's
+};
 
 // The scanner in that hand, in the world: its screen, and the camera whose picture it shows. The matrices' axes are the
 // game's: the screen is seen looking ahead
@@ -107,7 +119,7 @@ public:
 
 #ifdef ZD_VR
     virtual const Hands& hands() const = 0;
-    virtual void handUseSet(HandUse use) = 0;
+    virtual void handStateSet(const HandState& state) = 0;
     virtual void handScannerSet(const HandScanner& scanner) = 0;  // while the hand's use is Scanning
 #endif
 

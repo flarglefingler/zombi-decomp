@@ -17,6 +17,7 @@
 #include "Abi/UserManager.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/Player/PadRumble.h"
+#include "Rabbids/Player/PlayableActor/HandArms.h"
 #include "Rabbids/Player/PlayableActor/PlayableActorState.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Entity/Actor.h"
@@ -35,6 +36,7 @@
 // zoom. docs/player.md, Movement, Behaviours, Camera.
 namespace Rabbids {
 
+class APPAim;
 class CAM_BaseCamera;
 class CAM_PlayableActorCamera;
 class Inventory;
@@ -1088,17 +1090,25 @@ private:
     // The weapons
     void weaponAimUpdate(f32 dt);  // 0x100E6DF0
 #ifdef ZD_VR
-    void handArmsHide(bool hidden);
+    struct HandsHeld;  // the two hands of the frame
+    void handArmsShow(bool hidden, bool level);
     void handWeaponLeave();
-    void handGunPlace(Weapon_Entity& weapon, Gear::Vec3 grip);
-    void handSwing(Weapon_Entity& weapon, const Gear::Mat4& grip, Gear::Vec3 eye, f32 dt);
+    void handScannerHold(APPAim& scanner, HandsHeld& hands);
+    void handWeaponHold(Weapon_Entity& weapon, HandsHeld& hands, f32 dt);
+    Gear::Mat4 handGunPlace(Weapon_Entity& weapon, const WeaponHold& hold, const HandsHeld& hands);
+    void handSwing(Weapon_Entity& weapon, const Gear::Mat4& place, f32 dt);
+    bool handSupport(const HandsHeld& hands, const Gear::Mat4& held, Gear::Vec3 spot);
     Gear::Mat4 handAim_;
+    Gear::Vec3 handSupportAt_;  // where the left hand took what the right one holds, in its axes
+    const void* handHeld_ = nullptr;  // the weapon or the scanner in the right one, of the frame before
+    bool handSupports_ = false, handClosed_ = false;
     struct HandPlace {
         Gear::Mat4 place;
         f32 age = 0;  // seconds
     };
     std::vector<HandPlace> handPath_;  // the bat's last places in the hand, the newest last
-    bool handWeapon_ = false, handSwinging_ = false, handArmsHidden_ = false;
+    bool handWeapon_ = false, handSwinging_ = false, handArmsHidden_ = false, handArmsLevel_ = false,
+         handStowed_ = false;
     bool scannerInHand_ = false;
 #endif
     void reloadRequestUpdate(f32 dt);  // 0x100E6DF0's reload part

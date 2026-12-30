@@ -39,7 +39,7 @@ The two controllers are the game's first Xbox pad ([player.md](../player.md), Th
 | Right stick left and right | none | the view turns 45 degrees a push |
 | Right stick up and down, its click | D-pad up and down, the same | next and previous weapon, torch |
 | Right trigger | RT | fire or swing the weapon in the hand at any time; without one, shove |
-| Left trigger | LT | shove, with a weapon in the hand |
+| Left trigger, held | none in play | the left hand grips what the right one holds: a gun, the bat, the scanner (The hands) |
 | Left grip | LB, held | the scanner, in the right hand |
 | Right grip | Back | inventory (it needs the backpack) |
 | A, B, X, Y | the same | use, secondary, reload, scan |
@@ -47,33 +47,38 @@ The two controllers are the game's first Xbox pad ([player.md](../player.md), Th
 
 In a menu the right controller is the mouse: the game's cursor goes where its laser meets the panel, and the trigger is the left button. A row lights up under the laser: the move is given to the game as the mouse's, past a hand's shake. Off the panel the trigger is RT again. The prompts are always the pad's in a headset. The right stick is the pad's right stick and the whole D-pad, and does not turn the view; the right grip is RB, so the grips turn the inventory's pages, and B closes it. A menu is told by the cursor: the gamecode centres it in play and frees it for a menu.
 
-Both controllers are drawn where the hands are (`EyeOverlay`), half transparent and with light of their own so that they show in the dark, with a laser from the right one along its aim. The level hides them in play, nothing does in a menu. The headset's grip pose is taken as the middle of the art's handle [I].
+Both controllers are drawn where the hands are (`EyeOverlay`), half transparent and with light of their own so that they show in the dark, with a laser from the right one along its aim. The level hides them in play, nothing does in a menu. While the player has the character's full control (no menu, cinematic, ladder or forced move) the character's arms are drawn instead; the laser stays. The headset's grip pose is taken as the middle of the art's handle [I].
 
 The sticks' clicks (run, torch) do not reach the Mac with OXRSys 1.3.0: its Quest app has no action for them. Its source has had one since (1.4.0, not released on 2026-12-28): both the Mac's runtime and the Quest app are built from commit `9c9582859` here, with one change of ours in the app (The picture).
 
-The game's U-turn (RB) has no button: it swings the camera for 0.4 s. The holsters (D-pad left and right) have none either.
+The shove is both hands' push (The hands). The game's U-turn (RB) has no button: it swings the camera for 0.4 s. The holsters (D-pad left and right) have none either.
 
 The game always counts as the active window in a `ZD_VR` run: it does not pause when another program on the Mac is in front.
 
 ## The hands
 
-While the right controller is tracked and the player is in first person, the weapon is in the player's own hand (`PlayableActorHand.cpp`; the hand's place crosses the boundary as `io::Hands`):
+While the right controller is tracked and the player has the character's full control, the first-person arms are on the player's hands and the weapon is in them (`PlayableActorHand.cpp`, `HandArms.cpp`; the hands cross the boundary as `io::Hands`, what the game does with them comes back as `io::HandState`). Without that control the arms and the weapon are not drawn, and the controllers are.
 
-- The first-person arms are not drawn. The weapon's link to their bone is ended and its object is set to the hand once the camera has its place for the frame.
+- The arms: the shoulders hang under the head, the hands are on the controllers, and the elbow is solved between them, down, out and back [I]. A hand out of reach pulls its shoulder up to 0.1 m, then stretches the arm. The forearm takes part of the hand's twist. Nothing of the animation's elbows or wrists is kept.
+- A hand that holds nothing has its fingers at rest [I]. A left controller that is not tracked leaves that arm at the hip.
+- The hold is the character's: the hands' places on the weapon are sampled from its own animations, the ironsight wait (action 42) for a gun and the wait (39) for the bat. The weapon's link to the arms' bone is ended and its object is set to the hand once the camera has its place for the frame.
+- The left trigger, pressed within 0.17 m of the character's place for the left hand, grips the weapon there until it is let go or the hand is 0.35 m away. The right hand is then the pivot: the weapon, the aim and the laser turn with the left hand, fully with the hands 0.2 m apart or more, not at all under 0.08 m, so a pistol stays the right hand's. Taking the grip turns nothing by itself.
 - The weapon is drawn at its place in the level, without the first person's depth range, which puts it before everything.
 - In a run only a hard swing counts (9 m/s): the running arms' own used up the stamina, which ended the run and kept it from coming back.
 - A gun's barrel lies on the right controller's aim, where the laser is. The game's aim matrix is that aim instead of the camera's, so the press's rays leave from the hand along the laser, and the bullets' trails from the muzzle. The game's own dispersion stays. The game's crosshair is not shown.
 - The aim's behaviour channel (`0x40`), without which the game neither shoots nor swings, is always on, without the aim itself: no slow walk, no zoom, and none of the aiming arms' pose (behaviour `0x13`).
-- The bat lies along the controller's handle. A swing is the hand's (`Swing`): the controller's measured speed, taken 0.65 m along the bat, over 5.5 m/s once it has gone 0.2 m, and not when the bat is drawn back towards the player; under 3 m/s it ends. It starts the game's shot of the bat. A quick swing is half over by then, so the capsule sweeps the bat's places from where the motion began (`handPathHits`), none left out. The game's capsule is 1.2 m long and 0.4 m thick, for its own animation: a hand's is 0.9 m and 0.24 m, about the bat that is seen [I]. It costs the bash's stamina. The trigger plays the game's swing, and the bat goes with the hidden arms while it does.
-- Both hands pushed out ahead of the head at once (`Shove`: 0.75 m/s between them, at least 0.2 m away, and not together on the bat) is the game's shove. One of them stops before the next. Its hit comes at once: the game's own waits for the arms' animation, which is hidden here.
+- The bat lies along the controller's handle. A swing is the hand's (`Swing`): the controller's measured speed, taken 0.65 m along the bat, over 5.5 m/s once it has gone 0.2 m, and not when the bat is drawn back towards the player; under 3 m/s it ends. It starts the game's shot of the bat. A quick swing is half over by then, so the capsule sweeps the bat's places from where the motion began (`handPathHits`), none left out. The game's capsule is 1.2 m long and 0.4 m thick, for its own animation: a hand's is 0.9 m and 0.24 m, about the bat that is seen [I]. It costs the bash's stamina. The trigger plays the game's swing, and the arms and the bat are the animation's while it does.
+- Both hands pushed out ahead of the head at once (`Shove`: 0.75 m/s between them, at least 0.2 m away, and not together on the bat) is the game's shove. One of them stops before the next. Its hit comes at once: the game's own waits for the arms' animation, which is not seen here.
 
 The speeds are guesses to be tuned on the headset. The torch, the interactions and the walk still follow the head.
 
 ## The scanner
 
-Held up (the left grip) with the right controller tracked, the scanner is in the player's right hand, by its right edge (`AppAimHand.cpp`). The view and the body stay the player's: the game's own way, the scanner's camera in view 0 and the pad on the third-person body, is not taken.
+Held up (the left grip) with the right controller tracked, the scanner is in the player's right hand, by its right edge (`AppAimHand.cpp`). The left trigger near its left edge takes it with the left hand too, which then turns it. The view and the body stay the player's: the game's own way, the scanner's camera in view 0 and the pad on the third-person body, is not taken.
 
 - The pad (`GPE_DRC.obj`) stands across the controller's aim, 1.35 times its size, for its print to be read. A camera on its back looks along the aim, with the game's scanner focal. The scan is made from that camera: the candidates' tags, the circle in the middle, the sight rays. The blue light is on the pad and shines where it points.
+- The hands and fingers on its edges are the third-person body's in action 351, the only animation that holds the pad, measured in a run without a headset. The first-person arms' have no place for it.
+- The pad comes once the weapon is down, some 0.7 s after the button, and its screen with it. The weapon is not drawn meanwhile.
 - The pad's screen shows what that camera sees with the GamePad's movie (FIRe player 4: the scanner's HUD) over it, in place of the glass. The movie is not on the HUD's panel meanwhile. The two cross the boundary as `io::HandScanner` and reach the renderer as a `Display` with a `handScreen`.
 - The picture is 960x600, with the lights and the shadow maps the eyes made, and ends with the tone mapping: no post chain. It has targets of its own beside the eyes'. It is drawn after the eyes, so they show the frame before's.
 - The scanner's post-process modifier (`0xCC`) stays off: the eyes see the level as before.
@@ -133,7 +138,7 @@ The game's sound plays on the Mac. OXRSys has a port reserved for the headset's 
 
 ## Seen working
 
-In the preview only, not yet on the headset: the controllers, the laser and the menus' pointer (the cursor lands under the laser, a click on RESUME closes the pause); the pistol in the hand (the trigger fires without the aim), the bat (a made-up swing hits a door, and a wall after a switch from the pistol) and the shove (seven of seven made-up pushes). A made-up swing of 0.1 to 0.3 s hits the Supermarket's zombies, and the same way back slowly does nothing. The scanner: with the hand turned 39 degrees from the head, the thing it pointed at was scanned to the end; the pistol and the torch came back on its release. The pause menu's rows follow the laser; a made-up flick, the hand's place still, starts a swing. A run with swinging arms lasts as long as the stamina does; the main menu and the start of the game are drawn for both eyes from a normal boot. The resting height was checked with made-up heads only, the recentring not at all.
+In the preview only, not yet on the headset: the controllers, the laser and the menus' pointer (the cursor lands under the laser, a click on RESUME closes the pause); the pistol in the hand (the trigger fires without the aim), the bat (a made-up swing hits a door, and a wall after a switch from the pistol) and the shove (seven of seven made-up pushes). A made-up swing of 0.1 to 0.3 s hits the Supermarket's zombies, and the same way back slowly does nothing. The scanner: with the hand turned 39 degrees from the head, the thing it pointed at was scanned to the end; the pistol and the torch came back on its release. The pause menu's rows follow the laser; a made-up flick, the hand's place still, starts a swing. A run with swinging arms lasts as long as the stamina does; the main menu and the start of the game are drawn for both eyes from a normal boot. The arms, in the preview with made-up hands: a pistol in one hand and both, the MP5 with both (the left hand moved 8 cm to the side and up turned it 16 degrees, the pistol not at all), the bat, the scanner with one hand and both; the arms and the weapon gone and the controllers back without control. The resting height was checked with made-up heads only, the recentring not at all.
 
 2026-12-28, a Quest 2 over USB from an M4 MacBook Air, the Safe House standing still with the torch on: 72 frames a second (the headset's rate), about 10 ms of GPU time a frame for both eyes at 1512x1680 each. Not measured: a long session, combat, the outdoor levels.
 

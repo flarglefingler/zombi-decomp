@@ -185,7 +185,7 @@ public:
     // the keyboard input's +0x428 holds the mouse) since the last call
     bool cursorCentredTake() { return pads_.cursorCentredTake(); }
 #ifdef ZD_VR
-    ::io::HandUse handUse() const { return pads_.handUse(); }
+    const ::io::HandState& handState() const { return pads_.handState(); }
     const ::io::HandScanner& handScanner() const { return pads_.handScanner(); }
 #endif
 

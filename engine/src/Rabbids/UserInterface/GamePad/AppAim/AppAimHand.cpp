@@ -21,12 +21,12 @@ namespace {
 // GPE_DRC.obj's own axes: Z out of its back, Y up, X to the left of who looks at its screen. Metres; it is held larger than
 // it is, for its print to be read in a headset
 constexpr f32 kPadScale = 1.35f;
-constexpr f32 kPadHalfWidth = 0.105f * kPadScale;
-constexpr f32 kGripInside = 0.01f;     // the fist's middle, inside the edge
+constexpr f32 kPalmOut = 0.1085f * kPadScale;  // the palms from its middle, as the game's third-person body holds it
+constexpr f32 kPalmDown = 0.0225f * kPadScale;
 constexpr f32 kScreenWidth = 0.1622f * kPadScale;  // between its bezels
 constexpr f32 kScreenHeight = 0.1009f * kPadScale;
 constexpr f32 kScreenUp = 0.0105f * kPadScale;
-constexpr f32 kScreenOut = 0.0183f * kPadScale;    // to the eye's side: a millimetre over the glass
+constexpr f32 kScreenOut = 0.0183f * kPadScale;  // to the eye's side: a millimetre over the glass
 constexpr f32 kLensAhead = 0.03f;
 constexpr f32 kDegreesToRadians = 3.14159265f / 180.0f;
 constexpr int kDefaultFovDegrees = 60;
@@ -47,7 +47,13 @@ bool APPAim::inHand() const {
     return currentType_ == kModeScanner && player_ && player_->actor && player_->actor->scannerInHand();
 }
 
-bool APPAim::held() const { return inHand() && scannerShown_; }
+bool APPAim::shown() const { return inHand() && scannerShown_; }
+
+bool APPAim::held() const {
+    // `scannerShown_` stays set after the first time: the behaviour shows the model once the weapon is down
+    const OBJ* model = shown() ? scannerObject() : nullptr;
+    return model && model->controlRenderGet();
+}
 
 f32 APPAim::handFocal() const {
     // ViewportManager::focalOf's for view 0
@@ -56,11 +62,13 @@ f32 APPAim::handFocal() const {
     return m_ScannerFocal * (camera_ ? camera_->focaleCurrent : 1.0f) * f32(fov) * kDegreesToRadians;
 }
 
+f32 APPAim::handSpan() { return 2 * kPalmOut; }
+
 void APPAim::hold(const Gear::Mat4& aim, Gear::Vec3 grip) {
     OBJ* model = scannerObject();
     if (!model || !object) return;
     const Gear::Vec3 right = rowOf(aim, 0), ahead = rowOf(aim, 1), up = rowOf(aim, 2);
-    const Gear::Vec3 middle = grip - right * (kPadHalfWidth - kGripInside);
+    const Gear::Vec3 middle = grip - right * kPalmOut + up * kPalmDown;
 
     Gear::Mat4 pad = aim;
     rowSet(pad, 0, right * -kPadScale);
