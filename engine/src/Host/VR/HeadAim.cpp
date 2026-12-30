@@ -16,10 +16,11 @@ constexpr f32 kStickRearms = 0.4f;  // and again once it has been back under thi
 constexpr f32 kRadiansPerCount = 3.3333334e-05f * 102.0f;
 constexpr f32 kSmallestAsk = 0.005f * kDegrees;
 constexpr f32 kMeasuredAsk = 0.2f * kDegrees;  // the smallest turn the response is measured on
-constexpr f32 kResponseMin = 0.02f, kResponseMax = 20.0f;
+constexpr f32 kResponseMin = 0.1f, kResponseMax = 10.0f;  // the option's 5 to 100 give 0.15 to 8.2
 constexpr f32 kFirstAsk = 5.0f * kDegrees;  // the largest turn asked for before the response is known
 constexpr f32 kAgreement = 0.05f;
-constexpr int kAgreedFirst = 1, kAgreedAgain = 10;
+constexpr f32 kOtherAsk = 0.1f;  // an ask this much larger or smaller is another one
+constexpr int kAgreedFirst = 3, kAgreedAgain = 10;
 constexpr f32 kApart = 20.0f * kDegrees;  // a camera further from the head than this for kApartTime is the game's own
 constexpr f32 kApartTime = 0.25f;
 
@@ -27,17 +28,23 @@ f32 wrapped(f32 angle) { return std::remainder(angle, 2.0f * kPi); }
 
 }  // namespace
 
-// The response is learned from asks that agree with each other: a turn the game makes by itself (a vault, the recoil) does
-// not repeat the ratio, and must not be taken for the mouse's
-void HeadAim::Axis::measure(f32 now) {
+// The response is learned from different asks that agree with each other. A turn the game makes by itself (the recoil, the
+// player getting up from the bed, who does not take the mouse's yaw yet) must not be taken for the mouse's: it does not grow
+// with the ask, though a steady one looks like an answer to the same ask again and again. Only the pitch can be inverted
+void HeadAim::Axis::measure(f32 now, bool inverts) {
     const f32 turned = wrapped(now - last);
     last = now;
     if (std::fabs(asked) < kMeasuredAsk) return;
     const f32 ratio = turned / asked;
     const f32 size = std::fabs(ratio);
-    agreed = std::fabs(ratio - measured) < kAgreement * size ? agreed + 1 : 0;
+    const bool agrees = std::fabs(ratio - measured) < kAgreement * size;
+    if (agrees && std::fabs(asked - measuredAsk) < kOtherAsk * std::fabs(measuredAsk)) return;
+    agreed = agrees ? agreed + 1 : 0;
     measured = ratio;
-    if (size < kResponseMin || size > kResponseMax || agreed < (known ? kAgreedAgain : kAgreedFirst)) return;
+    measuredAsk = asked;
+    if (size < kResponseMin || size > kResponseMax || (ratio < 0 && !inverts) ||
+        agreed < (known ? kAgreedAgain : kAgreedFirst))
+        return;
     response = ratio;
     known = true;
 }
@@ -99,8 +106,8 @@ MouseMove HeadAim::update(const HeadLook& head, const GameLook& game, f32 turnSt
     followCamera(game, heading_ + head.yaw, dt);
     turnStep(turnStick);
 
-    yaw_.measure(game.yaw);
-    pitch_.measure(game.pitch);
+    yaw_.measure(game.yaw, false);
+    pitch_.measure(game.pitch, true);
     const f32 yawError = wrapped(heading_ + head.yaw - game.yaw);
     const f32 pitchError = head.pitch - game.pitch;
     if (!game.looks) {

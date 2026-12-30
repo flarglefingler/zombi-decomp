@@ -55,9 +55,10 @@ private:
         f32 asked = 0;
         f32 last = 0;
         f32 measured = 0;
-        int agreed = 0;  // measurements in a row that say the same
+        f32 measuredAsk = 0;
+        int agreed = 0;  // measurements in a row, each of another ask, that say the same
 
-        void measure(f32 now);
+        void measure(f32 now, bool inverts);
         f32 ask(f32 error);
     };
 
