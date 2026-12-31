@@ -18,8 +18,8 @@ float4 ps_HandScreen(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_
 // game's chevron, whose tip is the aim. `at` is in the eyepiece's radii.
 float4 ps_ScopeScreen(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target0 {
     static const float kGlassRadius = 0.485;  // of its texture's width: its dark rim is inside the eyepiece
-    static const float kLine = 0.011;        // half its width
-    static const float kChevron = 0.205;     // half its texture's width here, as large as in the game's scope
+    static const float kLine = 0.007;        // half its width
+    static const float kChevron = 0.15;     // half its texture's width here
     static const float kTip = 0.715;         // down its texture, which has the tip below
     const float2 at = uv * 2.0 - 1.0;
     float3 colour = saturate(source.Sample(linearClamp, uv).rgb);

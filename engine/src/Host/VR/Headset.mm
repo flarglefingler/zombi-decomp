@@ -605,7 +605,7 @@ struct Headset::Impl {
                 if (found.on) length = distance;
             }
 
-            frame.laser = true;
+            frame.laser = still || !state.scope;  // the scope has its own mark
             frame.laserFrom = from;
             frame.laserTo = from + along * length;
         }

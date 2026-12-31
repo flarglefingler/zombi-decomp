@@ -50,7 +50,9 @@ constexpr Eyepiece kEyepieces[] = {
     {0x12, {-0.0004f, -0.0021f, 0.0626f}, 0.0222f, 0.9f},  // the Remington 770
     {4, {0, -0.1168f, 0.1184f}, 0.0166f, 0.64f},  // the crossbow
 };
-constexpr f32 kScopeFov = 0.11f;  // radians: about twice as large as life with the eye 0.2 m from the glass
+constexpr f32 kScopeFov = 0.17f;  // radians: the game's own scope has 0.23 on the whole screen
+constexpr f32 kScopeLarger = 1.7f;  // the picture than the glass, which is hard to see through in a headset
+constexpr f32 kScopeNearer = 0.012f;  // metres from the glass to the head, clear of the eyepiece's rim
 constexpr f32 kScopeSeen = 0.7f;  // metres from the head to the glass
 
 // The types that are thrown or laid (HumanPuppetFPS.cpp, handIk's list)
@@ -301,7 +303,8 @@ bool PlayableActor::handScope(Weapon_Entity& weapon, const Gear::Mat4& place, Ge
     if (distance > kScopeSeen || behind < distance * 0.7f) return false;
 
     // The camera is on the bullet's own line, past the weapon: the middle is where it hits at any distance
-    scope.width = scope.height = 2 * eyepiece->radius;
+    scope.width = scope.height = 2 * eyepiece->radius * kScopeLarger;
+    axisSet(scope.screen, kAxisPlace, axisOf(scope.screen, kAxisPlace) - ahead * kScopeNearer);
     scope.view = handAim_;
     const Gear::Vec3 line = axisOf(handAim_, kAxisPlace), sight = axisOf(handAim_, kAxisAhead);
     const Gear::Vec3 end = place.transformPoint({0, eyepiece->end, 0});
