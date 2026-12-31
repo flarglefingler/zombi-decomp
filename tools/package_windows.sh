@@ -92,7 +92,16 @@ cp THIRD_PARTY_NOTICES.md "$STAGE/THIRD_PARTY_NOTICES.md"
   printf 'If you get a SmartScreen warning, ignore it; this isn'"'"'t malicious.\n'
   printf '\n'
   printf 'Logs are written to %%APPDATA%%\\zdecomp\\logs.\n'
+  if [[ -d $STAGE/resources/vr ]]; then
+    printf '\n'
+    printf 'VR: connect the headset first (SteamVR or Quest Link running), then run PLAY-VR.bat instead of the exe.\n'
+  fi
 } | sed 's/$/\r/' > "$STAGE/README-WINDOWS.txt"
+
+# A build with the headset view (docs/after-finishing/vr.md): its starter
+if [[ -d $STAGE/resources/vr ]]; then
+  printf '@echo off\r\ncd /d "%%~dp0"\r\nset ZD_VR=1\r\nstart "" ZOMBI.exe %%*\r\n' > "$STAGE/PLAY-VR.bat"
+fi
 
 # Nothing of the game goes into the zip: no Data folder, no archive
 if find "$STAGE" \( -iname Data -o -iname '*.bfz' -o -iname '*.big' -o -iname '*.bik' \) | grep -q .; then

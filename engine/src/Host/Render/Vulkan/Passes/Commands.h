@@ -147,6 +147,7 @@ struct MTLRenderPassDescriptor {
         double clearDepth = 1;
         u32 clearStencil = 0, slice = 0, level = 0;
     } colorAttachments[8], depthAttachment, stencilAttachment;
+    MTLRenderPassDescriptor(std::nullptr_t = nullptr) {}
 };
 struct MTLRenderPipelineState : PassObject, MTLRenderPipelineDescriptor {
     const vkpass::PipelineLayout* layout = nullptr;
@@ -228,6 +229,7 @@ struct MTLBlitCommandEncoder : PassObject {
     void copyFromTexture(id<MTLTexture>, id<MTLTexture>);
     void copyFromTexture(id<MTLTexture>, u32, u32, VkOffset3D, MTLSize, id<MTLBuffer>, size_t, size_t, size_t);
     void fillBuffer(id<MTLBuffer>, size_t, u32);
+    void generateMipmapsForTexture(id<MTLTexture>);
     void endEncoding() {}
 };
 struct MTLCommandBuffer : PassObject {

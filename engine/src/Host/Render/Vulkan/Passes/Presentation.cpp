@@ -1,3 +1,4 @@
+#include "Render/Vulkan/Passes/Presentation.h"
 #include "Render/Vulkan/Passes/Runtime.h"
 #include "Platform/Sdl/SdlWindow.h"
 #include "Overlay/TextBatch.h"
@@ -78,6 +79,8 @@ void Runtime::shutdown() {
 }
 
 namespace {
+DeviceRequest requested;
+
 class WindowPresenter final : public Platform::Sdl::Presenter {
     std::atomic<bool> vsync_{true}, dirty_{false};
     std::atomic<u64> size_{0};
@@ -117,6 +120,10 @@ public:
         auto names = SDL_Vulkan_GetInstanceExtensions(&count);
         if (!names) fail(SDL_GetError());
         options.instanceExtensions.assign(names, names + count);
+        options.instanceExtensions.insert(options.instanceExtensions.end(), requested.instanceExtensions.begin(),
+                                          requested.instanceExtensions.end());
+        options.deviceExtensions = requested.deviceExtensions;
+        options.preferredDevice = requested.physicalDevice;
         std::string error;
         FramesOptions frameOptions{32u << 20, 16u << 20, 1024};
         frameOptions.diagnostic = [](const char* message) { LOG_WARN("%s", message); };
@@ -250,6 +257,7 @@ public:
     }
 };
 }  // namespace
+void requestDevice(DeviceRequest request) { requested = std::move(request); }
 void registerPresenter() {
     static WindowPresenter presenter;
     Platform::Sdl::setPresenter(&presenter);

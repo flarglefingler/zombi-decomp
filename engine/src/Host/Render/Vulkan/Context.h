@@ -21,6 +21,9 @@ struct ContextOptions {
     std::vector<std::string> instanceExtensions;  // the window system's (SDL_Vulkan_GetInstanceExtensions)
     // Makes the window's surface on the instance (SDL_Vulkan_CreateSurface); null: a device without a surface
     std::function<VkSurfaceKHR(VkInstance)> createSurface;
+    // What a headset's runtime asks of the device, where the driver has it (VR/Vulkan/HeadsetGraphics.cpp)
+    std::vector<std::string> deviceExtensions;
+    std::function<VkPhysicalDevice(VkInstance)> preferredDevice;  // taken when it is a compatible one
     bool presentation = false; // SDL creates the window after the renderer
     bool validation = false;  // VK_LAYER_KHRONOS_validation and the debug messenger, when installed
     std::string applicationName = "ZOMBI";

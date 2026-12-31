@@ -1,6 +1,6 @@
 # VR: the 3D view in a headset
 
-Status: 2026-12-28, first step, on the `vr` branch. Ours, not the game's: the retail game has no VR. The Mac draws the game and streams it to the headset through an OpenXR runtime ([OXRSys](https://github.com/demonixis/OXRSys), which lists the Quest 2). Off by default twice: the build option `ZD_VR` and the run's switch `ZD_VR`.
+Status: 2026-12-30, on the `vr` branch. Ours, not the game's: the retail game has no VR. The Mac draws the game and streams it to the headset through an OpenXR runtime ([OXRSys](https://github.com/demonixis/OXRSys), which lists the Quest 2). Off by default twice: the build option `ZD_VR` and the run's switch `ZD_VR`.
 
 ## Build and run
 
@@ -95,6 +95,16 @@ The head's resting height stands for the game's eyes, sitting or standing (`Rest
 
 Recentring (the Meta button held) sets the height, the place and the heading again. OXRSys was not seen to report it (`XrEventDataReferenceSpaceChangePending`), so a head that moves 0.25 m or turns 34 degrees in one frame counts as one too. So does turning both controllers over, the backs of the hands to each other, for 0.4 s (`RecentreTwist`).
 
+### Vulkan and Windows
+
+VR draws with either renderer. `-DZD_VULKAN=ON -DZD_VR=ON` is the Mac's Vulkan build (MoltenVK), and a Windows build takes `-DZD_VR=ON` ([windows-linux-port.md](windows-linux-port.md), section 5.0). What differs is behind `Host/VR/HeadsetGraphics.h`: OpenXR's binding, the images, the copies, the GPU's times.
+
+- The Vulkan device is made as the headset's runtime asks (`XR_KHR_vulkan_enable`: its extensions, its GPU), so `Headset::prepare` starts OpenXR before the renderer. A headset that is not connected by then is not used in that run: the game goes on in the window, and the log says so.
+- On Windows the runtime is the one registered there (SteamVR, Meta Quest Link, ...).
+- The eyes are drawn into an image of our own and copied to the runtime's: not every runtime gives a plain view of an sRGB image.
+- `tools/package_windows.sh` adds `PLAY-VR.bat`, which starts the game with `ZD_VR=1`.
+- The controls are bound for the Touch controllers only. Another controller works where the runtime maps it to them.
+
 ## The menu's camera
 
 Without a player (the main menu) the origin looks along the game's camera, its pitch too: the menu's looks down at about 65 degrees. The origin is taken again from the head when a player or the menu's camera comes, so ahead is where the head looks then. The retail boot's frames are the front end's in play as well (`Feed::Kind::FrontEnd`): they are drawn for the eyes once there is a view, and the videos stay on the flat screen.
@@ -122,7 +132,7 @@ The game's sound plays on the Mac. OXRSys has a port reserved for the headset's 
 2. The headset paces the frame (`xrWaitFrame`) and gives the eyes' poses for the time it will be shown.
 3. `eyeCamera` (`Host/VR/EyeCamera.cpp`) sets each eye on the game's camera. The game gives the place, the head the direction. The game's own pitch and roll are left out, so the horizon stays level.
 4. `Renderer::drawEyes` (`Host/Render/Metal/EyeViews.mm`) applies the submission once and draws the 3D view twice, in one command buffer. The second eye is a later view of the frame, as the minimap's is: it takes the spot shadow maps and the run-time visuals of the first.
-5. The eyes' images are sRGB, written through a plain view: the frame's colours are display-encoded already.
+5. The eyes' images are sRGB, written through a plain view (Metal) or copied from a plain image (Vulkan): the frame's colours are display-encoded already.
 
 ## The HUD, the menus and the videos
 
@@ -144,6 +154,8 @@ The game's sound plays on the Mac. OXRSys has a port reserved for the headset's 
 In the preview only, not yet on the headset: the controllers, the laser and the menus' pointer (the cursor lands under the laser, a click on RESUME closes the pause); the pistol in the hand (the trigger fires without the aim), the bat (a made-up swing hits a door, and a wall after a switch from the pistol) and the shove (seven of seven made-up pushes). A made-up swing of 0.1 to 0.3 s hits the Supermarket's zombies, and the same way back slowly does nothing. The scanner: with the hand turned 39 degrees from the head, the thing it pointed at was scanned to the end; the pistol and the torch came back on its release. The pause menu's rows follow the laser; a made-up flick, the hand's place still, starts a swing. A run with swinging arms lasts as long as the stamina does; the main menu and the start of the game are drawn for both eyes from a normal boot. The arms, in the preview with made-up hands: a pistol in one hand and both, the MP5 with both (the left hand moved 8 cm to the side and up turned it 16 degrees, the pistol not at all), the bat, the scanner with one hand and both; the arms and the weapon gone and the controllers back without control. The Lee Enfield, the shotgun and the Remington chamber after each of several shots; the grenade, the molotov and the flare fly from a made-up toss and the grenade from the trigger; the trigger lays the mine; both scopes' pictures, and their shots in both hands on the pictures' middle line at 3.5 m (one hand: up to 1 degree off); the body beside the open backpack; the scanner's screen without the health bar. The resting height was checked with made-up heads only, the recentring not at all.
 
 2026-12-28, a Quest 2 over USB from an M4 MacBook Air, the Safe House standing still with the torch on: 72 frames a second (the headset's rate), about 10 ms of GPU time a frame for both eyes at 1512x1680 each. Not measured: a long session, combat, the outdoor levels.
+
+2026-12-30, Vulkan: the preview through MoltenVK looks as Metal's does (the Safe House with the Remington's scope, the scanner, the death menu with the controllers and the laser). The headset's whole path ran on the Mac with no headset connected (OXRSys built from a newer source than the one installed, which refuses images that are copied to, and with the Vulkan loader preloaded): 72 frames a second, 9 to 10 ms of GPU time a frame. Khronos's validation layer found nothing in it that is ours. Never run on Windows, nor in a headset through Vulkan.
 
 ## Not done
 

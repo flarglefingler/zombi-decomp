@@ -43,6 +43,9 @@ bool Swapchain::create(Context& context, u32 width, u32 height, bool vsync) {
     info.imageExtent = extent;
     info.imageArrayLayers = 1;
     info.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+#ifdef ZD_VR
+    info.imageUsage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;  // the headset view copies its picture into the window
+#endif
     info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
     info.preTransform = capabilities.currentTransform;
     info.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;

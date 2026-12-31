@@ -1,6 +1,6 @@
 # VR (docs/after-finishing/vr.md): the game's 3D view in a headset through OpenXR. Ours, not the game's; included from
-# Platform/MacOS.cmake when ZD_VR is on. The Khronos loader is fetched at a pinned release and linked statically; it opens
-# the headset's runtime (OXRSys on macOS) at run time.
+# engine/CMakeLists.txt when ZD_VR is on. The Khronos loader is fetched at a pinned release and linked statically; it opens
+# the headset's runtime (OXRSys on macOS, the one registered on Windows) at run time.
 include(FetchContent)
 set(ZD_OPENXR_VERSION 1.1.67)
 FetchContent_Declare(OpenXR
@@ -13,23 +13,46 @@ set_directory_properties(PROPERTIES COMPILE_OPTIONS "")
 FetchContent_MakeAvailable(OpenXR)
 set_directory_properties(PROPERTIES COMPILE_OPTIONS "${ZD_COMPILE_OPTIONS}")
 # The loader turns RTTI off for itself. Linked statically its copies of the standard exceptions' type information then stand in
-# for the program's, and `catch (const std::exception&)` no longer catches: a missing texture ends the run
+# for the program's, and `catch (const std::exception&)` no longer catches: a missing texture ends the run. Its warnings are
+# errors, and mingw-w64's headers give some
 get_target_property(zdLoaderOptions openxr_loader COMPILE_OPTIONS)
 if(zdLoaderOptions)
-  list(FILTER zdLoaderOptions EXCLUDE REGEX "fno-rtti")
+  list(FILTER zdLoaderOptions EXCLUDE REGEX "fno-rtti|Werror")
   set_target_properties(openxr_loader PROPERTIES COMPILE_OPTIONS "${zdLoaderOptions}")
 endif()
 
-add_library(zd_vr STATIC ${CMAKE_CURRENT_LIST_DIR}/EyeCamera.cpp ${CMAKE_CURRENT_LIST_DIR}/HeadAim.cpp ${CMAKE_CURRENT_LIST_DIR}/RestingHeight.cpp ${CMAKE_CURRENT_LIST_DIR}/Shove.cpp ${CMAKE_CURRENT_LIST_DIR}/EyeResolution.cpp ${CMAKE_CURRENT_LIST_DIR}/Swing.cpp ${CMAKE_CURRENT_LIST_DIR}/Toss.cpp ${CMAKE_CURRENT_LIST_DIR}/RecentreTwist.cpp
-  ${CMAKE_CURRENT_LIST_DIR}/Controllers.cpp ${CMAKE_CURRENT_LIST_DIR}/EyeOverlay.mm ${CMAKE_CURRENT_LIST_DIR}/Headset.mm)
+set(ZD_VR_DIR ${CMAKE_CURRENT_LIST_DIR})
+add_library(zd_vr STATIC ${ZD_VR_DIR}/Headset.cpp ${ZD_VR_DIR}/EyeCamera.cpp ${ZD_VR_DIR}/EyeResolution.cpp
+  ${ZD_VR_DIR}/HeadAim.cpp ${ZD_VR_DIR}/RestingHeight.cpp ${ZD_VR_DIR}/Shove.cpp ${ZD_VR_DIR}/Swing.cpp ${ZD_VR_DIR}/Toss.cpp
+  ${ZD_VR_DIR}/RecentreTwist.cpp ${ZD_VR_DIR}/Controllers.cpp)
 target_include_directories(zd_vr PRIVATE ${CMAKE_SOURCE_DIR}/src/Host)
-target_link_libraries(zd_vr PRIVATE zd_engine zd_render zd_platform openxr_loader "-framework Metal" "-framework Foundation"
-  "-framework CoreGraphics" "-framework ImageIO")
-set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/Controllers.cpp PROPERTIES COMPILE_OPTIONS "-Wno-missing-field-initializers")
-set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/EyeOverlay.mm ${CMAKE_CURRENT_LIST_DIR}/Headset.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc;-Wno-missing-field-initializers")
+target_link_libraries(zd_vr PRIVATE zd_engine zd_render zd_platform openxr_loader SDL3::SDL3-static)
+set_source_files_properties(${ZD_VR_DIR}/Headset.cpp ${ZD_VR_DIR}/Controllers.cpp PROPERTIES
+  COMPILE_OPTIONS "-Wno-missing-field-initializers")
 target_link_libraries(ZOMBI PRIVATE zd_vr)
 
-# The controllers' art, into the app's Resources/vr
+# The backend's half. EyeOverlay.mm is one source for both, as the renderer's passes are (Render/Vulkan/Passes/Translate.py)
+if(ZD_VULKAN)
+  file(MAKE_DIRECTORY ${passDir}/VR)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ZD_VR_DIR}/EyeOverlay.mm)
+  execute_process(COMMAND ${Python3_EXECUTABLE} ${zdVulkanDir}/Passes/Translate.py
+    ${ZD_VR_DIR} ${passDir}/VR EyeOverlay.mm COMMAND_ERROR_IS_FATAL ANY)
+  target_sources(zd_vr PRIVATE ${passDir}/VR/EyeOverlay.cpp ${ZD_VR_DIR}/Vulkan/HeadsetGraphics.cpp)
+  target_link_libraries(zd_vr PRIVATE zd_render_vulkan)
+else()
+  target_sources(zd_vr PRIVATE ${ZD_VR_DIR}/EyeOverlay.mm ${ZD_VR_DIR}/Metal/HeadsetGraphics.mm)
+  set_source_files_properties(${ZD_VR_DIR}/EyeOverlay.mm ${ZD_VR_DIR}/Metal/HeadsetGraphics.mm PROPERTIES
+    COMPILE_OPTIONS "-fobjc-arc;-Wno-missing-field-initializers")
+  target_link_libraries(zd_vr PRIVATE "-framework Metal" "-framework Foundation")
+endif()
+
+# The controllers' art, into the resources' vr folder
 set(ZD_VR_ASSETS ${CMAKE_SOURCE_DIR}/assets/vr/quest2_controllers.mesh ${CMAKE_SOURCE_DIR}/assets/vr/quest2_controllers.png)
-set_source_files_properties(${ZD_VR_ASSETS} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/vr)
-target_sources(ZOMBI PRIVATE ${ZD_VR_ASSETS})
+if(APPLE)
+  set_source_files_properties(${ZD_VR_ASSETS} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/vr)
+  target_sources(ZOMBI PRIVATE ${ZD_VR_ASSETS})
+else()
+  add_custom_command(TARGET ZOMBI POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${ZD_PACKAGE_RESOURCES}/vr
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${ZD_VR_ASSETS} ${ZD_PACKAGE_RESOURCES}/vr VERBATIM)
+endif()

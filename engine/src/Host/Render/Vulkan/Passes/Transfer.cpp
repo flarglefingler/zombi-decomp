@@ -53,3 +53,25 @@ void MTLBlitCommandEncoder::fillBuffer(id<MTLBuffer> b, size_t size, u32 value) 
     r.flush();
     r.vk().vkCmdFillBuffer(r.cmd(), b->allocation.buffer, 0, size, value);
 }
+// Each level the linear half of the one before, as Metal's own
+void MTLBlitCommandEncoder::generateMipmapsForTexture(id<MTLTexture> texture) {
+    auto& r = runtime();
+    r.pause();
+    r.hold(texture);
+    auto& im = texture->image;
+    const auto side = [](u32 size, u32 mip) { return i32(std::max(size >> mip, 1u)); };
+    for (u32 mip = 1; mip < texture->mipmapLevelCount; ++mip) {
+        r.tracker.use(im.image, ImageUse::TransferSource, 0, {mip - 1, 1});
+        r.tracker.use(im.image, ImageUse::TransferDestination, 0, {mip, 1});
+        r.flush();
+        VkImageBlit region{};
+        region.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, mip - 1, 0, 1};
+        region.srcOffsets[1] = {side(im.width, mip - 1), side(im.height, mip - 1), 1};
+        region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, mip, 0, 1};
+        region.dstOffsets[1] = {side(im.width, mip), side(im.height, mip), 1};
+        r.vk().vkCmdBlitImage(r.cmd(), im.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, im.image,
+                              VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, VK_FILTER_LINEAR);
+    }
+
+    ++r.counts.blitPasses;
+}

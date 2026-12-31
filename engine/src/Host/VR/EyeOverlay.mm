@@ -1,15 +1,18 @@
 #include "VR/EyeOverlay.h"
 
+#include <bit>
+#include <cmath>
 #include <cstring>
 #include <fstream>
 #include <iterator>
 #include <string>
 #include <vector>
 
-#import <ImageIO/ImageIO.h>
+#include <SDL3/SDL.h>
 
 #include "Gear/Logging/Log.h"
 #include "Platform/Platform.h"
+#include "Render/MetalForPlainCpp.h"
 
 namespace Host::VR {
 namespace {
@@ -19,87 +22,10 @@ constexpr char kColourFile[] = "/vr/quest2_controllers.png";
 constexpr char kMeshMagic[4] = {'Z', 'D', 'H', 'M'};
 constexpr f32 kHandleTop = -0.025f;  // metres in the art's height: the handle is below the buttons' plate
 constexpr f32 kLaserWidth = 0.003f;
-
-constexpr char kShaders[] = R"(
-#include <metal_stdlib>
-using namespace metal;
-
-struct Uniforms {
-    float4x4 viewProjection;
-    float4x4 place;
-    float4 eye;
-    float4 from;  // the laser's ends; the panel's half width and half height, and 1 for an opaque one, 2 for a scope
-    float4 to;    // w: the ribbon's width
-};
-struct MeshVertex { packed_float3 position; packed_float3 normal; packed_float2 uv; };
-struct Out { float4 position [[position, invariant]]; float2 uv; float3 normal; float3 toEye; };
-
-vertex Out controllerVertex(uint id [[vertex_id]], const device MeshVertex* vertices [[buffer(0)]],
-                            constant Uniforms& u [[buffer(1)]]) {
-    const float4 world = u.place * float4(float3(vertices[id].position), 1);
-    Out out;
-    out.position = u.viewProjection * world;
-    out.uv = vertices[id].uv;
-    out.normal = (u.place * float4(float3(vertices[id].normal), 0)).xyz;
-    out.toEye = u.eye.xyz - world.xyz;
-    return out;
-}
-// Half transparent, with light of its own: it is seen in the dark, its outline the most
-fragment float4 controllerFragment(Out in [[stage_in]], texture2d<float> colour [[texture(0)]]) {
-    constexpr sampler linear(filter::linear, mip_filter::linear, address::repeat);
-    const float facing = saturate(dot(normalize(in.normal), normalize(in.toEye)));
-    const float3 base = colour.sample(linear, in.uv).rgb * (0.35 + 0.4 * facing);
-    const float edge = pow(1 - facing, 2.5);
-    const float alpha = 0.5 + 0.25 * edge;
-    return float4((base + float3(0.25, 0.4, 0.45) * edge) * alpha, alpha);
-}
-
-vertex Out panelVertex(uint id [[vertex_id]], constant Uniforms& u [[buffer(1)]]) {
-    const float2 corner = float2(id & 1, id >> 1);
-    Out out;
-    out.position = u.viewProjection * u.place * float4((corner.x * 2 - 1) * u.from.x, 0, (1 - corner.y * 2) * u.from.y, 1);
-    out.uv = corner;
-    out.normal = out.toEye = 0;
-    return out;
-}
-fragment float4 panelFragment(Out in [[stage_in]], texture2d<float> image [[texture(0)]],
-                              constant Uniforms& u [[buffer(1)]]) {
-    constexpr sampler linear(filter::linear, mip_filter::linear, max_anisotropy(4));
-    if (u.from.z == 0) return image.sample(linear, in.uv);
-    // The scanner's screen is far smaller in the eye than its image: sixteen samples a pixel of a mipmap four times too large
-    // keep its small print sharper than one of the right size
-    const float2 x = dfdx(in.uv), y = dfdy(in.uv);
-    float3 sum = 0;
-    for (int i = 0; i < 16; ++i) {
-        const float2 at = (float2(i & 3, i >> 2) - 1.5) * 0.25;
-        sum += image.sample(linear, in.uv + x * at.x + y * at.y, gradient2d(x * 0.25, y * 0.25)).rgb;
-    }
-    // And sharpened by what is around it, as the stream and the lenses soften it
-    const float3 here = sum / 16;
-    const float3 around = image.sample(linear, in.uv, gradient2d(x * 2, y * 2)).rgb;
-    const float3 sharp = saturate(here + (here - around) * 0.8);
-    if (u.from.z == 1) return float4(sharp, 1);
-    // The scope: a disc, through which the weapon's own glass still shines a little
-    const float r = length(in.uv * 2 - 1);
-    const float disc = 1 - smoothstep(1 - 2 * fwidth(r), 1.0, r);
-    return float4(sharp * disc, 0.9 * disc);
-}
-
-vertex Out laserVertex(uint id [[vertex_id]], constant Uniforms& u [[buffer(1)]]) {
-    const float along = id >> 1, side = float(id & 1) * 2 - 1;
-    const float3 at = mix(u.from.xyz, u.to.xyz, along);
-    const float3 across = normalize(cross(u.to.xyz - u.from.xyz, u.eye.xyz - at));
-    Out out;
-    out.position = u.viewProjection * float4(at + across * side * u.to.w * 0.5, 1);
-    out.uv = float2(side, along);
-    out.normal = out.toEye = 0;
-    return out;
-}
-fragment float4 laserFragment(Out in [[stage_in]]) {
-    const float alpha = 0.6 * (1 - 0.8 * in.uv.y) * (1 - 0.6 * abs(in.uv.x));
-    return float4(float3(0.55, 0.9, 1.0) * alpha, alpha);
-}
-)";
+constexpr u32 kChannels = 4;
+constexpr auto kAllChannels =
+    MTLColorWriteMaskRed | MTLColorWriteMaskGreen | MTLColorWriteMaskBlue | MTLColorWriteMaskAlpha;
+constexpr char kLibrary[] = "zd/vr/overlay";
 
 struct Uniforms {
     Gear::Mat4 viewProjection;
@@ -155,36 +81,52 @@ bool readMesh(std::ifstream& file, id<MTLDevice> device, Mesh& mesh) {
     return true;
 }
 
-id<MTLTexture> readImage(id<MTLDevice> device, id<MTLCommandQueue> queue, const std::string& path) {
-    NSURL* url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path.c_str()]];
-    CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)url, nullptr);
-    CGImageRef image = source ? CGImageSourceCreateImageAtIndex(source, 0, nullptr) : nullptr;
-    if (source) CFRelease(source);
-    if (!image) return nil;
-    const size_t width = CGImageGetWidth(image), height = CGImageGetHeight(image);
-    std::vector<u8> pixels(width * height * 4);
-    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-    CGContextRef context =
-        CGBitmapContextCreate(pixels.data(), width, height, 8, width * 4, space, u32(kCGImageAlphaPremultipliedLast));
-    CGContextDrawImage(context, CGRectMake(0, 0, CGFloat(width), CGFloat(height)), image);
-    CGContextRelease(context);
-    CGColorSpaceRelease(space);
-    CGImageRelease(image);
+// The next smaller level, each pixel the mean of four
+std::vector<u8> halved(const std::vector<u8>& pixels, u32 size) {
+    const u32 half = size / 2;
+    std::vector<u8> made(size_t(half) * half * kChannels);
+    for (u32 y = 0; y < half; ++y)
+        for (u32 x = 0; x < half; ++x)
+            for (u32 c = 0; c < kChannels; ++c) {
+                const auto at = [&](u32 px, u32 py) { return u32(pixels[(size_t(py) * size + px) * kChannels + c]); };
+                const u32 sum =
+                    at(2 * x, 2 * y) + at(2 * x + 1, 2 * y) + at(2 * x, 2 * y + 1) + at(2 * x + 1, 2 * y + 1);
+                made[(size_t(y) * half + x) * kChannels + c] = u8((sum + 2) / 4);
+            }
+    return made;
+}
+
+// A square picture whose side is a power of two, with its smaller levels
+id<MTLTexture> readImage(id<MTLDevice> device, const std::string& path) {
+    SDL_Surface* file = SDL_LoadPNG(path.c_str());
+    SDL_Surface* rgba = file ? SDL_ConvertSurface(file, SDL_PIXELFORMAT_RGBA32) : nullptr;
+    if (file) SDL_DestroySurface(file);
+    if (!rgba) return nil;
+    const u32 side = u32(rgba->w);
+    const bool square = rgba->w == rgba->h && std::has_single_bit(side);
+    std::vector<u8> pixels(square ? size_t(side) * side * kChannels : 0);
+    for (u32 y = 0; y < side && square; ++y)
+        std::memcpy(&pixels[size_t(y) * side * kChannels],
+                    static_cast<const u8*>(rgba->pixels) + size_t(y) * rgba->pitch, size_t(side) * kChannels);
+    SDL_DestroySurface(rgba);
+    if (!square) return nil;
 
     MTLTextureDescriptor* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
-                                                                                          width:width
-                                                                                         height:height
-                                                                                      mipmapped:YES];
+                                                                                          width:side
+                                                                                         height:side
+                                                                                      mipmapped:NO];
+    const u32 levels = u32(std::bit_width(side));
+    descriptor.mipmapLevelCount = levels;
     id<MTLTexture> texture = [device newTextureWithDescriptor:descriptor];
-    [texture replaceRegion:MTLRegionMake2D(0, 0, width, height)
-               mipmapLevel:0
-                 withBytes:pixels.data()
-               bytesPerRow:width * 4];
-    id<MTLCommandBuffer> commandBuffer = [queue commandBuffer];
-    id<MTLBlitCommandEncoder> blit = [commandBuffer blitCommandEncoder];
-    [blit generateMipmapsForTexture:texture];
-    [blit endEncoding];
-    [commandBuffer commit];
+    for (u32 level = 0; level < levels; ++level) {
+        const u32 size = side >> level;
+        if (level) pixels = halved(pixels, size * 2);
+        [texture replaceRegion:MTLRegionMake2D(0, 0, size, size)
+                   mipmapLevel:level
+                     withBytes:pixels.data()
+                   bytesPerRow:size_t(size) * kChannels];
+    }
+
     return texture;
 }
 
@@ -196,55 +138,72 @@ struct EyeOverlay::Impl {
     id<MTLDepthStencilState> writes, equal, tests, always;
     Mesh meshes[2];
     id<MTLTexture> colour;
-    id<MTLTexture> ownDepth;
+    id<MTLTexture> depthRT;  // for an eye without a scene
+
+    id<MTLSamplerState> clamped, repeated;
+
+    id<MTLRenderPipelineState> pipeline(id<MTLLibrary> library, const std::string& name, bool colourWritten) {
+        const std::string vertexName = "vs_" + name, fragmentName = "ps_" + name;
+        MTLRenderPipelineDescriptor* descriptor = [MTLRenderPipelineDescriptor new];
+        descriptor.vertexFunction = [library newFunctionWithName:@(vertexName.c_str())];
+        if (colourWritten) descriptor.fragmentFunction = [library newFunctionWithName:@(fragmentName.c_str())];
+        descriptor.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
+        auto* blended = descriptor.colorAttachments[0];
+        blended.pixelFormat = MTLPixelFormatBGRA8Unorm;
+        blended.writeMask = colourWritten ? kAllChannels : MTLColorWriteMaskNone;
+        blended.blendingEnabled = YES;  // premultiplied
+        blended.sourceRGBBlendFactor = blended.sourceAlphaBlendFactor = MTLBlendFactorOne;
+        blended.destinationRGBBlendFactor = blended.destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+        NSError* error = nil;
+        id<MTLRenderPipelineState> made = [device newRenderPipelineStateWithDescriptor:descriptor error:&error];
+        if (!made) LOG_ERROR("vr: overlay %s: %s", name.c_str(), error.localizedDescription.UTF8String);
+        return made;
+    }
+
+    id<MTLDepthStencilState> depthState(MTLCompareFunction compare, bool write) {
+        MTLDepthStencilDescriptor* depthDescriptor = [MTLDepthStencilDescriptor new];
+        depthDescriptor.depthCompareFunction = compare;
+        depthDescriptor.depthWriteEnabled = write;
+        return [device newDepthStencilStateWithDescriptor:depthDescriptor];
+    }
+
+    id<MTLSamplerState> sampler(MTLSamplerAddressMode address, u32 anisotropy) {
+        MTLSamplerDescriptor* descriptor = [MTLSamplerDescriptor new];
+        descriptor.minFilter = descriptor.magFilter = MTLSamplerMinMagFilterLinear;
+        descriptor.mipFilter = MTLSamplerMipFilterLinear;
+        descriptor.sAddressMode = descriptor.tAddressMode = address;
+        descriptor.maxAnisotropy = anisotropy;
+        return [device newSamplerStateWithDescriptor:descriptor];
+    }
 
     bool build() {
+#ifdef ZD_USE_VULKAN
+        id<MTLLibrary> library = device->library(kLibrary);
+#else
         NSError* error = nil;
-        id<MTLLibrary> library = [device newLibraryWithSource:[NSString stringWithUTF8String:kShaders]
-                                                      options:nil
-                                                        error:&error];
+        const std::string path =
+            (Platform::resourcesDir() / "shaders" / (std::string(kLibrary) + ".metallib")).string();
+        id<MTLLibrary> library = [device newLibraryWithURL:[NSURL fileURLWithPath:@(path.c_str())] error:&error];
         if (!library) {
             LOG_ERROR("vr: overlay shaders: %s", error.localizedDescription.UTF8String);
             return false;
         }
-
-        const auto pipeline = [&](NSString* name, bool colourWritten) -> id<MTLRenderPipelineState> {
-            MTLRenderPipelineDescriptor* descriptor = [MTLRenderPipelineDescriptor new];
-            descriptor.vertexFunction = [library newFunctionWithName:[name stringByAppendingString:@"Vertex"]];
-            descriptor.fragmentFunction =
-                colourWritten ? [library newFunctionWithName:[name stringByAppendingString:@"Fragment"]] : nil;
-            descriptor.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
-            auto* attachment = descriptor.colorAttachments[0];
-            attachment.pixelFormat = MTLPixelFormatBGRA8Unorm;
-            attachment.writeMask = colourWritten ? MTLColorWriteMaskAll : MTLColorWriteMaskNone;
-            attachment.blendingEnabled = YES;  // premultiplied
-            attachment.sourceRGBBlendFactor = attachment.sourceAlphaBlendFactor = MTLBlendFactorOne;
-            attachment.destinationRGBBlendFactor = attachment.destinationAlphaBlendFactor =
-                MTLBlendFactorOneMinusSourceAlpha;
-            NSError* failure = nil;
-            id<MTLRenderPipelineState> made = [device newRenderPipelineStateWithDescriptor:descriptor error:&failure];
-            if (!made) LOG_ERROR("vr: overlay %s: %s", name.UTF8String, failure.localizedDescription.UTF8String);
-            return made;
-        };
-        const auto depthState = [&](MTLCompareFunction compare, bool write) {
-            MTLDepthStencilDescriptor* descriptor = [MTLDepthStencilDescriptor new];
-            descriptor.depthCompareFunction = compare;
-            descriptor.depthWriteEnabled = write;
-            return [device newDepthStencilStateWithDescriptor:descriptor];
-        };
-        controllerDepth = pipeline(@"controller", false);
-        controller = pipeline(@"controller", true);
-        panel = pipeline(@"panel", true);
-        laser = pipeline(@"laser", true);
+#endif
+        controllerDepth = pipeline(library, "Controller", false);
+        controller = pipeline(library, "Controller", true);
+        panel = pipeline(library, "Panel", true);
+        laser = pipeline(library, "Laser", true);
         writes = depthState(MTLCompareFunctionLess, true);
         equal = depthState(MTLCompareFunctionEqual, false);
         tests = depthState(MTLCompareFunctionLess, false);
         always = depthState(MTLCompareFunctionAlways, false);
+        clamped = sampler(MTLSamplerAddressModeClampToEdge, 4);
+        repeated = sampler(MTLSamplerAddressModeRepeat, 1);
         return controllerDepth && controller && panel && laser;
     }
 
     void readArt() {
-        const std::string folder = Platform::resourcesDir();
+        const std::string folder = Platform::resourcesDir().string();
         std::ifstream file(folder + kMeshFile, std::ios::binary);
         char magic[sizeof(kMeshMagic)] = {};
         if (!file.read(magic, sizeof(magic)) || std::memcmp(magic, kMeshMagic, sizeof(magic)) != 0 ||
@@ -254,12 +213,12 @@ struct EyeOverlay::Impl {
             return;
         }
 
-        colour = readImage(device, [device newCommandQueue], folder + kColourFile);
+        colour = readImage(device, folder + kColourFile);
         if (!colour) meshes[0].indexCount = meshes[1].indexCount = 0;
     }
 
-    id<MTLTexture> clearedDepth(NSUInteger width, NSUInteger height) {
-        if (!ownDepth || ownDepth.width != width || ownDepth.height != height) {
+    id<MTLTexture> clearedDepth(u32 width, u32 height) {
+        if (!depthRT || depthRT.width != width || depthRT.height != height) {
             MTLTextureDescriptor* descriptor =
                 [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatDepth32Float
                                                                    width:width
@@ -267,32 +226,35 @@ struct EyeOverlay::Impl {
                                                                mipmapped:NO];
             descriptor.usage = MTLTextureUsageRenderTarget;
             descriptor.storageMode = MTLStorageModePrivate;
-            ownDepth = [device newTextureWithDescriptor:descriptor];
+            depthRT = [device newTextureWithDescriptor:descriptor];
         }
 
-        return ownDepth;
+        return depthRT;
     }
 };
 
 EyeOverlay::EyeOverlay(std::unique_ptr<Impl> impl) : impl_(std::move(impl)) {}
 EyeOverlay::~EyeOverlay() = default;
 
-std::unique_ptr<EyeOverlay> EyeOverlay::create(id<MTLDevice> device) {
+std::unique_ptr<EyeOverlay> EyeOverlay::create(Render::DeviceHandle device) {
     auto impl = std::make_unique<Impl>();
-    impl->device = device;
+    impl->device = (__bridge id<MTLDevice>)device.native;
     if (!impl->build()) return nullptr;
     impl->readArt();
     return std::unique_ptr<EyeOverlay>(new EyeOverlay(std::move(impl)));
 }
 
-void EyeOverlay::draw(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> color, id<MTLTexture> depth,
+void EyeOverlay::draw(Render::CommandBufferHandle commands, Render::TextureHandle image, void* sceneDepth,
                       const Gear::Mat4& viewProjection, Gear::Vec3 eye, const OverlayFrame& frame) {
     Impl& own = *impl_;
+    id<MTLCommandBuffer> commandBuffer = (__bridge id<MTLCommandBuffer>)commands.native;
+    id<MTLTexture> color = (__bridge id<MTLTexture>)image.native;
+    id<MTLTexture> depth = (__bridge id<MTLTexture>)sceneDepth;
     MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
     pass.colorAttachments[0].texture = color;
     pass.colorAttachments[0].loadAction = MTLLoadActionLoad;
     pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-    pass.depthAttachment.texture = depth ? depth : own.clearedDepth(color.width, color.height);
+    pass.depthAttachment.texture = depth ? depth : own.clearedDepth(u32(color.width), u32(color.height));
     pass.depthAttachment.loadAction = depth ? MTLLoadActionLoad : MTLLoadActionClear;
     pass.depthAttachment.clearDepth = 1;
     pass.depthAttachment.storeAction = MTLStoreActionDontCare;
@@ -308,6 +270,7 @@ void EyeOverlay::draw(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> color, 
     };
     const auto quad = [&] { [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4]; };
 
+    [encoder setFragmentSamplerState:own.clamped atIndex:0];
     if (frame.screen) {
         uniforms.place = frame.screenPlace;
         uniforms.from[0] = frame.screenWidth * 0.5f;
@@ -316,7 +279,7 @@ void EyeOverlay::draw(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> color, 
         set();
         [encoder setRenderPipelineState:own.panel];
         [encoder setDepthStencilState:own.tests];
-        [encoder setFragmentTexture:frame.screen atIndex:0];
+        [encoder setFragmentTexture:(__bridge id<MTLTexture>)frame.screen.native atIndex:0];
         quad();
         uniforms.from[2] = 0;
     }
@@ -328,7 +291,7 @@ void EyeOverlay::draw(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> color, 
         set();
         [encoder setRenderPipelineState:own.panel];
         [encoder setDepthStencilState:own.always];
-        [encoder setFragmentTexture:frame.panel atIndex:0];
+        [encoder setFragmentTexture:(__bridge id<MTLTexture>)frame.panel.native atIndex:0];
         quad();
     }
 
@@ -344,6 +307,7 @@ void EyeOverlay::draw(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> color, 
         set();
         [encoder setVertexBuffer:mesh.vertices offset:0 atIndex:0];
         [encoder setFragmentTexture:own.colour atIndex:0];
+        [encoder setFragmentSamplerState:own.repeated atIndex:0];
         for (const bool colourWritten : {false, true}) {
             [encoder setRenderPipelineState:colourWritten ? own.controller : own.controllerDepth];
             [encoder setDepthStencilState:colourWritten ? own.equal : own.writes];

@@ -10,23 +10,20 @@
 #include <filesystem>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
-#import <Metal/Metal.h>
-
-#define XR_USE_GRAPHICS_API_METAL
 #include <openxr/openxr.h>
-#include <openxr/openxr_platform.h>
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
-#include "Platform/MacOS/WindowQueue.h"
 #include "Platform/Platform.h"
 #include "Render/EyeView.h"
 #include "VR/Controllers.h"
 #include "VR/EyeCamera.h"
 #include "VR/EyeOverlay.h"
 #include "VR/EyeResolution.h"
+#include "VR/HeadsetGraphics.h"
 #include "VR/RecentreTwist.h"
 #include "VR/RestingHeight.h"
 #include "VR/Shove.h"
@@ -56,8 +53,6 @@ constexpr f32 kLaserLength = 12.0f;               // in play; in a menu it ends 
 constexpr f32 kMenuLaserLength = 3.0f;           // beside the panel
 constexpr u8 kTriggerClick = 128;                // the trigger as the mouse's button
 constexpr f32 kSmallestScale = 0.25f;
-constexpr i64 kFramesAhead = 2;                  // on the GPU at once: more only makes the picture later
-constexpr i64 kLongestWait = 1'000'000'000;      // nanoseconds
 constexpr auto kRetryAfter = std::chrono::seconds(3);  // between two looks for a headset
 constexpr auto kReportEvery = std::chrono::seconds(5);
 
@@ -75,37 +70,10 @@ f32 fixedScale() {
     return scale > 0 ? std::clamp(scale, kSmallestScale, 1.0f) : 0.0f;
 }
 
-Platform::FrameTarget targetOf(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* pass, u32 width,
-                               u32 height) {
-    Platform::FrameTarget target;
-    target.commandBuffer = {(__bridge void*)commandBuffer};
-    target.pass = {(__bridge void*)pass};
-    target.width = width;
-    target.height = height;
-    return target;
-}
-
-id<MTLTexture> plainImage(id<MTLDevice> device, u32 width, u32 height, bool mipmapped = false) {
-    MTLTextureDescriptor* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-                                                                                          width:width
-                                                                                         height:height
-                                                                                      mipmapped:mipmapped];
-    descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
-    descriptor.storageMode = MTLStorageModePrivate;
-    return [device newTextureWithDescriptor:descriptor];
-}
-
-MTLRenderPassDescriptor* passInto(id<MTLTexture> texture) {
-    MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
-    pass.colorAttachments[0].texture = texture;
-    pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
-    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-    return pass;
-}
-
 // The runtime registered for the user (OXRSys Home writes ~/.config/openxr/1/active_runtime.json), which the loader does not
 // find on macOS by itself; XR_RUNTIME_JSON names another
 void nameRuntime() {
+#ifdef __APPLE__
     if (std::getenv("XR_RUNTIME_JSON")) return;
     const char* home = std::getenv("HOME");
     if (!home) return;
@@ -113,6 +81,7 @@ void nameRuntime() {
     const std::filesystem::path manifest =
         std::filesystem::canonical(std::filesystem::path(home) / ".config/openxr/1/active_runtime.json", error);
     if (!error) setenv("XR_RUNTIME_JSON", manifest.c_str(), 0);
+#endif
 }
 
 // The preview's head turned to the left and right and up and down, as someone looking around a room does
@@ -124,21 +93,6 @@ void lookAround(EyePose& eye) {
     eye.orientation[1] = std::sin(halfYaw) * std::cos(halfPitch);
     eye.orientation[2] = -std::sin(halfYaw) * std::sin(halfPitch);
     eye.orientation[3] = std::cos(halfYaw) * std::cos(halfPitch);
-}
-
-// The first level of `from` into `to`
-void copyImage(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> from, id<MTLTexture> to) {
-    id<MTLBlitCommandEncoder> blit = [commandBuffer blitCommandEncoder];
-    [blit copyFromTexture:from
-              sourceSlice:0
-              sourceLevel:0
-             sourceOrigin:MTLOriginMake(0, 0, 0)
-               sourceSize:MTLSizeMake(from.width, from.height, 1)
-                toTexture:to
-         destinationSlice:0
-         destinationLevel:0
-        destinationOrigin:MTLOriginMake(0, 0, 0)];
-    [blit endEncoding];
 }
 
 Pose headOf(const EyePose (&poses)[kEyes]) {
@@ -161,14 +115,58 @@ EyePose poseOf(const XrView& view) {
     return eye;
 }
 
+bool succeeded(XrInstance instance, XrResult result, const char* what) {
+    if (XR_SUCCEEDED(result)) return true;
+    char name[XR_MAX_RESULT_STRING_SIZE] = "";
+    if (instance) xrResultToString(instance, result, name);
+    LOG_ERROR("vr: %s failed: %s (%d)", what, name, int(result));
+    return false;
+}
+
+XrInstance makeInstance() {
+    nameRuntime();
+    const char* extensions[] = {HeadsetGraphics::extension()};
+    XrInstanceCreateInfo info{XR_TYPE_INSTANCE_CREATE_INFO};
+    std::strncpy(info.applicationInfo.applicationName, "ZOMBI", XR_MAX_APPLICATION_NAME_SIZE - 1);
+    info.applicationInfo.apiVersion = XR_API_VERSION_1_0;
+    info.enabledExtensionCount = 1;
+    info.enabledExtensionNames = extensions;
+    XrInstance instance = XR_NULL_HANDLE;
+    if (!succeeded(XR_NULL_HANDLE, xrCreateInstance(&info, &instance), "xrCreateInstance (is a runtime registered?)"))
+        return XR_NULL_HANDLE;
+
+    XrInstanceProperties properties{XR_TYPE_INSTANCE_PROPERTIES};
+    xrGetInstanceProperties(instance, &properties);
+    LOG_INFO("vr: runtime %s", properties.runtimeName);
+    return instance;
+}
+
+XrResult findSystem(XrInstance instance, XrSystemId& system) {
+    XrSystemGetInfo info{XR_TYPE_SYSTEM_GET_INFO};
+    info.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
+    return xrGetSystem(instance, &info, &system);
+}
+
+const char* modeAsked() {
+    const char* mode = Gear::switchGet("ZD_VR");
+    return !mode || !*mode || std::strcmp(mode, "0") == 0 ? nullptr : mode;
+}
+
+bool previewAsked(const char* mode) { return std::strcmp(mode, "look") == 0 || std::strcmp(mode, "preview") == 0; }
+
+// Headset::prepare's, until the headset takes it
+struct Prepared {
+    XrInstance instance = XR_NULL_HANDLE;
+    bool failed = false;  // the renderer's device was made without the runtime's word
+} prepared;
+
 }  // namespace
 
 struct Headset::Impl {
     // A swapchain and its images
     struct Images {
         XrSwapchain swapchain = XR_NULL_HANDLE;
-        std::vector<id<MTLTexture>>
-            images;  // the runtime's sRGB images seen as plain 8-bit: the frame is encoded already
+        std::vector<EyeImage> images;
     };
 
     bool preview = false;
@@ -184,11 +182,11 @@ struct Headset::Impl {
     u32 width = 0, height = 0;
     Pose stillPose;
     bool stillSet = false;  // placed where the head looked when it came
-    std::unique_ptr<EyeOverlay> overlay;
-    id<MTLTexture> hudImage;   // the 2D layers
-    id<MTLTexture> handImage;  // the scanner's screen
+    HeadsetGraphics graphics;
+    EyeImage hudImage;   // the 2D layers
+    EyeImage handImage;  // the scanner's screen
     bool handImageDrawn = false;
-    id<MTLTexture> flatImage;  // the window's frame, for the screen and the window
+    EyeImage flatImage;  // the window's frame, for the screen and the window
     HeadOrigin origin;
     bool originSet = false;
     RestingHeight restingHeight;
@@ -230,82 +228,26 @@ struct Headset::Impl {
     Shove shove;  // the game thread's
     Swing swing;
     Toss toss;  // the game thread's
-    id<MTLTexture> previewImages[kEyes];
+    EyeImage previewImages[kEyes];
 
     // The frame rate line
     std::chrono::steady_clock::time_point reportStart{};
     u32 reportFrames = 0;
-    std::atomic<u32> gpuFrames{0};
-    std::atomic<u64> gpuMicroseconds{0};
+    GpuTimes gpuTimes;  // since the last line
 
     EyeResolution resolution;
     const f32 scaleFixed = fixedScale();
     f32 scale = 1;                   // the 3D view's, in an eye's image
-    std::atomic<f32> gpuLast{0};     // seconds, the last eyes'
     f32 period = 0;                  // seconds between two of the headset's frames
-    dispatch_semaphore_t framesAhead = framesAheadMake();
 
-    // Made empty and filled: it may be let go while a frame is still on the GPU
-    static dispatch_semaphore_t framesAheadMake() {
-        dispatch_semaphore_t made = dispatch_semaphore_create(0);
-        for (i64 i = 0; i < kFramesAhead; ++i) dispatch_semaphore_signal(made);
-        return made;
-    }
-
-    bool ok(XrResult result, const char* what) {
-        if (XR_SUCCEEDED(result)) return true;
-        char name[XR_MAX_RESULT_STRING_SIZE] = "";
-        if (instance) xrResultToString(instance, result, name);
-        LOG_ERROR("vr: %s failed: %s (%d)", what, name, int(result));
-        return false;
-    }
-
-    bool createInstance() {
-        nameRuntime();
-        const char* extensions[] = {XR_KHR_METAL_ENABLE_EXTENSION_NAME};
-        XrInstanceCreateInfo info{XR_TYPE_INSTANCE_CREATE_INFO};
-        std::strncpy(info.applicationInfo.applicationName, "ZOMBI", XR_MAX_APPLICATION_NAME_SIZE - 1);
-        info.applicationInfo.apiVersion = XR_API_VERSION_1_0;
-        info.enabledExtensionCount = 1;
-        info.enabledExtensionNames = extensions;
-        if (!ok(xrCreateInstance(&info, &instance), "xrCreateInstance (is OXRSys registered?)")) {
-            instance = XR_NULL_HANDLE;
-            return false;
-        }
-
-        XrInstanceProperties properties{XR_TYPE_INSTANCE_PROPERTIES};
-        xrGetInstanceProperties(instance, &properties);
-        LOG_INFO("vr: runtime %s", properties.runtimeName);
-        return controllers.create(instance);
-    }
+    bool ok(XrResult result, const char* what) { return succeeded(instance, result, what); }
 
     // The session, its space and the eyes' images. False when there is no headset yet
     bool createSession() {
-        XrSystemGetInfo systemInfo{XR_TYPE_SYSTEM_GET_INFO};
-        systemInfo.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
-        const XrResult found = xrGetSystem(instance, &systemInfo, &system);
+        const XrResult found = findSystem(instance, system);
         if (found == XR_ERROR_FORM_FACTOR_UNAVAILABLE) return false;
-        if (!ok(found, "xrGetSystem")) return false;
-
-        PFN_xrGetMetalGraphicsRequirementsKHR requirementsOf = nullptr;
-        if (!ok(xrGetInstanceProcAddr(instance, "xrGetMetalGraphicsRequirementsKHR",
-                                      reinterpret_cast<PFN_xrVoidFunction*>(&requirementsOf)),
-                "xrGetMetalGraphicsRequirementsKHR"))
-            return false;
-        XrGraphicsRequirementsMetalKHR requirements{XR_TYPE_GRAPHICS_REQUIREMENTS_METAL_KHR};
-        if (!ok(requirementsOf(instance, system, &requirements), "xrGetMetalGraphicsRequirementsKHR")) return false;
-
-        id<MTLCommandQueue> queue = Platform::windowQueue();
-        if (!queue) return false;
-        if (requirements.metalDevice && (__bridge id<MTLDevice>)requirements.metalDevice != queue.device)
-            LOG_WARN("vr: the runtime asks for another GPU than the renderer's");
-
-        XrGraphicsBindingMetalKHR binding{XR_TYPE_GRAPHICS_BINDING_METAL_KHR};
-        binding.commandQueue = (__bridge void*)queue;
-        XrSessionCreateInfo sessionInfo{XR_TYPE_SESSION_CREATE_INFO};
-        sessionInfo.next = &binding;
-        sessionInfo.systemId = system;
-        if (!ok(xrCreateSession(instance, &sessionInfo, &session), "xrCreateSession")) {
+        if (!ok(found, "xrGetSystem") || !graphics.ready()) return false;
+        if (!ok(graphics.createSession(instance, system, session), "xrCreateSession")) {
             session = XR_NULL_HANDLE;
             return false;
         }
@@ -322,11 +264,10 @@ struct Headset::Impl {
         return true;
     }
 
-    bool makeImages(Images& made, u32 imageWidth, u32 imageHeight) {
+    bool makeImages(Images& made, i64 format, u32 imageWidth, u32 imageHeight) {
         XrSwapchainCreateInfo info{XR_TYPE_SWAPCHAIN_CREATE_INFO};
-        info.usageFlags = XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT | XR_SWAPCHAIN_USAGE_SAMPLED_BIT |
-                          XR_SWAPCHAIN_USAGE_TRANSFER_DST_BIT | XR_SWAPCHAIN_USAGE_MUTABLE_FORMAT_BIT;
-        info.format = MTLPixelFormatBGRA8Unorm_sRGB;
+        info.usageFlags = HeadsetGraphics::swapchainUsage();
+        info.format = format;
         info.sampleCount = info.faceCount = info.arraySize = info.mipCount = 1;
         info.width = imageWidth;
         info.height = imageHeight;
@@ -335,38 +276,21 @@ struct Headset::Impl {
             return false;
         }
 
-        u32 imageCount = 0;
-        xrEnumerateSwapchainImages(made.swapchain, 0, &imageCount, nullptr);
-        std::vector<XrSwapchainImageMetalKHR> images(imageCount, {XR_TYPE_SWAPCHAIN_IMAGE_METAL_KHR});
-        if (!ok(xrEnumerateSwapchainImages(made.swapchain, imageCount, &imageCount,
-                                           reinterpret_cast<XrSwapchainImageBaseHeader*>(images.data())),
-                "xrEnumerateSwapchainImages"))
-            return false;
-        for (const XrSwapchainImageMetalKHR& image : images) {
-            id<MTLTexture> plain =
-                [(__bridge id<MTLTexture>)image.texture newTextureViewWithPixelFormat:MTLPixelFormatBGRA8Unorm];
-            if (!plain) {
-                LOG_ERROR("vr: the runtime's image can't be seen as BGRA8");
-                return false;
-            }
-
-            made.images.push_back(plain);
-        }
-
-        return true;
+        return graphics.swapchainImages(made.swapchain, imageWidth, imageHeight, made.images);
     }
 
     void dropImages(Images& made) {
+        for (EyeImage& image : made.images) graphics.drop(image);
         made.images.clear();
         if (made.swapchain) xrDestroySwapchain(made.swapchain);
         made.swapchain = XR_NULL_HANDLE;
     }
 
     // The image to draw into, null when the runtime gives none; `release` once the work that draws it is committed
-    id<MTLTexture> acquire(Images& from) {
+    EyeImage acquire(Images& from) {
         u32 index = 0;
         if (!from.swapchain || !ok(xrAcquireSwapchainImage(from.swapchain, nullptr, &index), "xrAcquireSwapchainImage"))
-            return nil;
+            return {};
         XrSwapchainImageWaitInfo wait{XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO};
         wait.timeout = XR_INFINITE_DURATION;
         ok(xrWaitSwapchainImage(from.swapchain, &wait), "xrWaitSwapchainImage");
@@ -390,8 +314,9 @@ struct Headset::Impl {
         if (!ok(xrEnumerateSwapchainFormats(session, formatCount, &formatCount, formats.data()),
                 "xrEnumerateSwapchainFormats"))
             return false;
-        if (std::find(formats.begin(), formats.end(), int64_t(MTLPixelFormatBGRA8Unorm_sRGB)) == formats.end()) {
-            LOG_ERROR("vr: the runtime has no BGRA8 sRGB images");
+        i64 format = 0;
+        if (!graphics.chooseFormat({formats.begin(), formats.end()}, format)) {
+            LOG_ERROR("vr: the runtime has no 8-bit sRGB images");
             return false;
         }
 
@@ -399,13 +324,14 @@ struct Headset::Impl {
         height = views[0].recommendedImageRectHeight;
 
         for (Images& eye : eyes)
-            if (!makeImages(eye, width, height)) return false;
+            if (!makeImages(eye, format, width, height)) return false;
 
         LOG_INFO("vr: %ux%u per eye", width, height);
         return true;
     }
 
     void destroySession() {
+        graphics.waitIdle();
         for (Images& eye : eyes) dropImages(eye);
         controllers.detach();
         if (space) xrDestroySpace(space);
@@ -448,9 +374,13 @@ struct Headset::Impl {
     // The session made or looked for again, its events read. True while the headset takes frames
     bool ready() {
         if (givenUp) return false;
-        if (!instance && !createInstance()) {
-            givenUp = true;
-            return false;
+        if (!instance) {
+            instance = std::exchange(prepared.instance, XR_NULL_HANDLE);
+            if (!instance && !prepared.failed) instance = makeInstance();
+            if (!instance || !controllers.create(instance)) {
+                givenUp = true;
+                return false;
+            }
         }
 
         if (!session) {
@@ -465,7 +395,7 @@ struct Headset::Impl {
     }
 
     void drawEyes(Render::Renderer& renderer, Render::FrameSubmission& submission, const EyePose (&poses)[kEyes],
-                  ViewHeading heading, id<MTLCommandBuffer> commandBuffer, id<MTLTexture> const (&images)[kEyes],
+                  ViewHeading heading, Render::CommandBufferHandle commands, const EyeImage (&images)[kEyes],
                   const HandPoses& held, Render::FrameStats& stats) {
         // The runtime says nothing of a recentring (the Meta button held): the head is suddenly elsewhere
         const HeadOrigin headNow = headOriginOf(poses[0], poses[1]);
@@ -493,25 +423,24 @@ struct Headset::Impl {
         drawnHeading = heading;
         publishHead(poses, held);
 
-        MTLRenderPassDescriptor* const passes[kEyes] = {passInto(images[0]), passInto(images[1])};
         Render::EyeView views[kEyes];
         for (int eye = 0; eye < kEyes; ++eye) {
             views[eye].camera = eyeCamera(submission.camera, heading, poses[eye], origin);
-            views[eye].target = targetOf(commandBuffer, passes[eye], u32(images[eye].width), u32(images[eye].height));
+            views[eye].target = graphics.target(commands, images[eye]);
         }
 
-        if (!hudImage) hudImage = plainImage(commandBuffer.device, kHudWidth, kHudHeight, true);
+        if (!hudImage) hudImage = graphics.makeImage(kHudWidth, kHudHeight, true);
         if (!menu) stillSet = false;
         OverlayFrame over = overlayFrame(hudImage, headOf(poses), held, menu, [&](const Pose& pose) {
             return placeInGame(submission.camera.position, heading, pose, origin);
         });
-        if (!handImage) handImage = plainImage(commandBuffer.device, kHudWidth, kHudHeight, true);
+        if (!handImage) handImage = graphics.makeImage(kHudWidth, kHudHeight, true);
         bool screened = false;
         if (submission.displays)
             for (const Render::Display& display : *submission.displays) {
                 if (!display.handScreen) continue;
                 screened = true;
-                over.screen = handImageDrawn ? handImage : nil;  // the frame before's
+                over.screen = handImageDrawn ? handImage.texture : Render::TextureHandle{};  // the frame before's
                 over.screenRound = display.handScreen->round;
                 over.screenPlace = display.handScreen->place;
                 over.screenWidth = display.handScreen->width;
@@ -520,44 +449,35 @@ struct Headset::Impl {
 
         handImageDrawn = screened;
         scaleUpdate();
-        stats = renderer.drawEyes(submission, views, scale,
-                                  targetOf(commandBuffer, passInto(hudImage), kHudWidth, kHudHeight),
-                                  targetOf(commandBuffer, passInto(handImage), kHudWidth, kHudHeight),
+        stats = renderer.drawEyes(submission, views, scale, graphics.target(commands, hudImage),
+                                  graphics.target(commands, handImage),
                                   [&](int eye, const Gear::Mat4& viewProjection, void* depth) {
                                       // In a menu nothing of the level hides the hands
-                                      drawOver(commandBuffer, images[eye], menu ? nil : (__bridge id<MTLTexture>)depth,
-                                               viewProjection, views[eye].camera.position, over);
+                                      graphics.overlay(commands, images[eye], menu ? nullptr : depth, viewProjection,
+                                                       views[eye].camera.position, over);
                                   });
-        [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer> done) {
-          const f64 seconds = done.GPUEndTime - done.GPUStartTime;
-          gpuMicroseconds += u64(seconds * 1e6);
-          gpuLast = f32(seconds);
-          ++gpuFrames;
-        }];
+        graphics.measure(commands);
         report();
     }
 
     void scaleUpdate() {
-        if (!scaleFixed) resolution.update(gpuLast.exchange(0), period);
+        const GpuTimes times = graphics.takeTimes();
+        gpuTimes.frames += times.frames;
+        gpuTimes.seconds += times.seconds;
+        if (!scaleFixed) resolution.update(times.last, period);
         const f32 now = scaleFixed ? scaleFixed : preview ? 1.0f : resolution.scale();
         if (now != scale) LOG_INFO("vr: the 3D view at %.0f%% of the eyes' size", now * 100);
         scale = now;
     }
 
-    void drawOver(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> image, id<MTLTexture> depth,
-                  const Gear::Mat4& viewProjection, Gear::Vec3 eye, const OverlayFrame& frame) {
-        if (!overlay) overlay = EyeOverlay::create(commandBuffer.device);
-        if (overlay) overlay->draw(commandBuffer, image, depth, viewProjection, eye, frame);
-    }
-
     // The panel (still in a menu, else ahead of the head), the controllers and the laser, set in the eyes' world by `place`;
     // and where the laser meets a menu
     template <class Place>
-    OverlayFrame overlayFrame(id<MTLTexture> image, const Pose& headPose, const HandPoses& held, bool still,
+    OverlayFrame overlayFrame(const EyeImage& image, const Pose& headPose, const HandPoses& held, bool still,
                               const Place& place) {
         OverlayFrame frame;
         const f32 heightOverWidth = f32(image.height) / f32(image.width);
-        frame.panel = image;
+        frame.panel = image.texture;
         frame.panelWidth = still ? kScreenWidth : kHudPanelWidth;
         frame.panelHeight = frame.panelWidth * heightOverWidth;
         if (still) {
@@ -621,10 +541,10 @@ struct Headset::Impl {
         if (reportFrames++ == 0) reportStart = now;
         const auto passed = now - reportStart;
         if (passed < kReportEvery) return;
-        const u32 finished = std::max(gpuFrames.exchange(0), 1u);
-        const u64 gpu = gpuMicroseconds.exchange(0);
+        const f64 gpu = gpuTimes.seconds * 1000.0 / std::max(gpuTimes.frames, 1u);
+        gpuTimes = {};
         LOG_INFO("vr: %.1f frames a second, GPU %.1f ms a frame (both eyes), the aim within %.1f degrees of the head",
-                 (reportFrames - 1) / std::chrono::duration<double>(passed).count(), double(gpu) / 1000.0 / finished,
+                 (reportFrames - 1) / std::chrono::duration<double>(passed).count(), gpu,
                  double(aimError.exchange(0)) * 180.0 / M_PI);
         reportFrames = 0;
     }
@@ -650,12 +570,11 @@ struct Headset::Impl {
         return Platform::drawFrame(
             submission.width, submission.height,
             [&](const Platform::FrameTarget& target) {
-                id<MTLCommandBuffer> commandBuffer = (__bridge id<MTLCommandBuffer>)target.commandBuffer.native;
-                MTLRenderPassDescriptor* window = (__bridge MTLRenderPassDescriptor*)target.pass.native;
                 const u32 eyeWidth = target.width / 2;
-                for (id<MTLTexture> __strong& image : previewImages) {
+                for (EyeImage& image : previewImages) {
                     if (image && image.width == eyeWidth && image.height == target.height) continue;
-                    image = plainImage(commandBuffer.device, eyeWidth, target.height);
+                    graphics.drop(image);
+                    image = graphics.makeImage(eyeWidth, target.height);
                 }
 
                 EyePose poses[kEyes];
@@ -672,19 +591,10 @@ struct Headset::Impl {
 
                 const std::string capture = std::move(submission.capturePath);
                 submission.capturePath.clear();
-                drawEyes(renderer, submission, poses, heading, commandBuffer, previewImages, previewHands(), stats);
-                id<MTLBlitCommandEncoder> blit = [commandBuffer blitCommandEncoder];
+                drawEyes(renderer, submission, poses, heading, target.commandBuffer, previewImages, previewHands(),
+                         stats);
                 for (int eye = 0; eye < kEyes; ++eye)
-                    [blit copyFromTexture:previewImages[eye]
-                              sourceSlice:0
-                              sourceLevel:0
-                             sourceOrigin:MTLOriginMake(0, 0, 0)
-                               sourceSize:MTLSizeMake(eyeWidth, target.height, 1)
-                                toTexture:window.colorAttachments[0].texture
-                         destinationSlice:0
-                         destinationLevel:0
-                        destinationOrigin:MTLOriginMake(eye * eyeWidth, 0, 0)];
-                [blit endEncoding];
+                    graphics.copy(target.commandBuffer, previewImages[eye], target, eye * eyeWidth);
                 if (!capture.empty()) renderer.captureOutput(target, capture);
             },
             true);
@@ -718,8 +628,7 @@ struct Headset::Impl {
         }
 
         // Until a frame before is off the GPU: the head is read as late as it can be
-        dispatch_semaphore_wait(framesAhead, dispatch_time(DISPATCH_TIME_NOW, kLongestWait));
-        dispatch_semaphore_signal(framesAhead);
+        graphics.waitForRoom();
 
         XrFrameState frame{XR_TYPE_FRAME_STATE};
         if (!ok(xrWaitFrame(session, nullptr, &frame), "xrWaitFrame")) return false;
@@ -767,14 +676,7 @@ struct Headset::Impl {
                (state.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT);
     }
 
-    void commitCounted(id<MTLCommandBuffer> commandBuffer) {
-        dispatch_semaphore_t counted = framesAhead;
-        const bool taken = dispatch_semaphore_wait(counted, DISPATCH_TIME_NOW) == 0;
-        if (taken) [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer>) { dispatch_semaphore_signal(counted); }];
-        [commandBuffer commit];
-    }
-
-    bool acquireEyes(id<MTLTexture> __strong (&images)[kEyes]) {
+    bool acquireEyes(EyeImage (&images)[kEyes]) {
         images[0] = acquire(eyes[0]);
         images[1] = acquire(eyes[1]);
         if (images[0] && images[1]) return true;
@@ -810,14 +712,14 @@ struct Headset::Impl {
 
     bool drawViews(Render::Renderer& renderer, Render::FrameSubmission& submission, const XrView (&views)[kEyes],
                    ViewHeading heading, XrCompositionLayerProjectionView (&layers)[kEyes], Render::FrameStats& stats) {
-        id<MTLTexture> images[kEyes];
+        EyeImage images[kEyes];
         if (!acquireEyes(images)) return false;
         const EyePose poses[kEyes] = {poseOf(views[0]), poseOf(views[1])};
         projectionOf(views, layers);
-        id<MTLCommandBuffer> commandBuffer = [Platform::windowQueue() commandBuffer];
-        drawEyes(renderer, submission, poses, heading, commandBuffer, images, hands, stats);
+        const Render::CommandBufferHandle commands = graphics.begin();
+        drawEyes(renderer, submission, poses, heading, commands, images, hands, stats);
         // Before the images go back: the runtime orders its reads after the work committed
-        commitCounted(commandBuffer);
+        graphics.commit(commands, {images[0], images[1]});
         releaseEyes();
         return true;
     }
@@ -827,16 +729,16 @@ struct Headset::Impl {
     bool drawScreen(Render::Renderer& renderer, Render::FrameSubmission& submission, const XrView (&views)[kEyes],
                     XrCompositionLayerProjectionView (&layers)[kEyes], Render::FrameStats& stats) {
         const u32 frameWidth = submission.width, frameHeight = submission.height;
-        id<MTLTexture> images[kEyes];
+        EyeImage images[kEyes];
         if (!frameWidth || !frameHeight || !acquireEyes(images)) return false;
-        if (!flatImage || flatImage.width != frameWidth || flatImage.height != frameHeight)
-            flatImage = plainImage(Platform::windowQueue().device, frameWidth, frameHeight, true);
+        if (!flatImage || flatImage.width != frameWidth || flatImage.height != frameHeight) {
+            graphics.drop(flatImage);
+            flatImage = graphics.makeImage(frameWidth, frameHeight, true);
+        }
 
-        id<MTLCommandBuffer> commandBuffer = [Platform::windowQueue() commandBuffer];
-        stats = renderer.draw(submission, targetOf(commandBuffer, passInto(flatImage), frameWidth, frameHeight));
-        id<MTLBlitCommandEncoder> blit = [commandBuffer blitCommandEncoder];
-        [blit generateMipmapsForTexture:flatImage];
-        [blit endEncoding];
+        const Render::CommandBufferHandle commands = graphics.begin();
+        stats = renderer.draw(submission, graphics.target(commands, flatImage));
+        graphics.makeMipmaps(commands, flatImage);
 
         // The headset's own space stands for the game's world
         constexpr f32 kNear = 0.05f, kFar = 50.0f;
@@ -845,25 +747,18 @@ struct Headset::Impl {
         const OverlayFrame over = overlayFrame(flatImage, headOf(poses), hands, true,
                                                [&](const Pose& pose) { return placeInGame({}, {}, pose, still); });
         for (int eye = 0; eye < kEyes; ++eye) {
-            MTLRenderPassDescriptor* dark = passInto(images[eye]);
-            dark.colorAttachments[0].loadAction = MTLLoadActionClear;
-            dark.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
-            [[commandBuffer renderCommandEncoderWithDescriptor:dark] endEncoding];
+            graphics.clear(commands, images[eye]);
             const Render::Camera camera = eyeCamera({}, {}, poses[eye], still);
-            drawOver(commandBuffer, images[eye], nil, camera.projection(camera.aspect, kNear, kFar) * camera.view(),
-                     camera.position, over);
+            graphics.overlay(commands, images[eye], nullptr,
+                             camera.projection(camera.aspect, kNear, kFar) * camera.view(), camera.position, over);
         }
 
-        commitCounted(commandBuffer);
+        graphics.commit(commands, {images[0], images[1]});
         resolution.restart();
         releaseEyes();
         Platform::drawFrame(
             frameWidth, frameHeight,
-            [&](const Platform::FrameTarget& target) {
-                MTLRenderPassDescriptor* pass = (__bridge MTLRenderPassDescriptor*)target.pass.native;
-                copyImage((__bridge id<MTLCommandBuffer>)target.commandBuffer.native, flatImage,
-                          pass.colorAttachments[0].texture);
-            },
+            [&](const Platform::FrameTarget& target) { graphics.copy(target.commandBuffer, flatImage, target, 0); },
             true);
         projectionOf(views, layers);
         return true;
@@ -873,12 +768,26 @@ struct Headset::Impl {
 Headset::Headset(std::unique_ptr<Impl> impl) : impl_(std::move(impl)) {}
 Headset::~Headset() { stop(); }
 
+void Headset::prepare() {
+#ifdef ZD_USE_VULKAN
+    const char* mode = modeAsked();
+    if (!mode || previewAsked(mode)) return;
+    XrSystemId system = XR_NULL_SYSTEM_ID;
+    prepared.instance = makeInstance();
+    prepared.failed = !prepared.instance ||
+                      !succeeded(prepared.instance, findSystem(prepared.instance, system),
+                                 "xrGetSystem (is the headset connected? it has to be before the game starts)") ||
+                      !HeadsetGraphics::prepare(prepared.instance, system);
+    if (prepared.failed && prepared.instance) xrDestroyInstance(std::exchange(prepared.instance, XR_NULL_HANDLE));
+#endif
+}
+
 std::unique_ptr<Headset> Headset::create() {
-    const char* mode = Gear::switchGet("ZD_VR");
-    if (!mode || !*mode || std::strcmp(mode, "0") == 0) return nullptr;
+    const char* mode = modeAsked();
+    if (!mode) return nullptr;
     auto impl = std::make_unique<Impl>();
+    impl->preview = previewAsked(mode);
     impl->previewLooks = std::strcmp(mode, "look") == 0;
-    impl->preview = impl->previewLooks || std::strcmp(mode, "preview") == 0;
     return std::unique_ptr<Headset>(new Headset(std::move(impl)));
 }
 
@@ -969,20 +878,16 @@ ViewHeading Headset::heading() const { return impl_->aim.heading(); }
 
 bool Headset::draw(Render::Renderer& renderer, Render::FrameSubmission& submission, bool scene, ViewHeading heading,
                    Render::FrameStats& stats) {
-    @autoreleasepool {
-        if (impl_->preview) return scene && impl_->drawPreview(renderer, submission, heading, stats);
-        return impl_->drawHeadset(renderer, submission, scene, heading, stats);
-    }
+    bool drawn = false;
+    Platform::inFramePool([&] {
+        drawn = impl_->preview ? scene && impl_->drawPreview(renderer, submission, heading, stats)
+                               : impl_->drawHeadset(renderer, submission, scene, heading, stats);
+    });
+    return drawn;
 }
 
 void Headset::stop() {
-    // The last frame's completion handler writes the times: a command buffer after it on the queue waits it out
-    if (id<MTLCommandQueue> queue = Platform::windowQueue()) {
-        id<MTLCommandBuffer> last = [queue commandBuffer];
-        [last commit];
-        [last waitUntilCompleted];
-    }
-
+    if (impl_->graphics.ready()) impl_->graphics.waitIdle();
     if (!impl_->instance) return;
     if (impl_->running) xrRequestExitSession(impl_->session);
     impl_->destroySession();

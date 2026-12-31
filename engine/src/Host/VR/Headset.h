@@ -14,6 +14,9 @@ namespace Host::VR {
 
 class Headset {
 public:
+    // Before the renderer's device is made: Vulkan's is made as the headset's runtime asks
+    static void prepare();
+
     // Null when ZD_VR is unset or 0. ZD_VR=preview needs no headset: both eyes from fixed poses, side by side in the window
     static std::unique_ptr<Headset> create();
     ~Headset();

@@ -19180,8 +19180,8 @@ type,,,PassObject,engine/src/Host/Render/Vulkan/Passes/Commands.h,,,invented,,ad
 type,,,PassBindings,engine/src/Host/Render/Vulkan/Passes/Commands.h,,,invented,,added: Vulkan pass integration 2026-12-12,applied
 namespace,,,VR,engine/src/Host/VR/Headset.h,,,invented,nested in Host:: (Host::VR); folder Host/VR,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,Headset,engine/src/Host/VR/Headset.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
-type,Host::VR::Headset,,Impl,engine/src/Host/VR/Headset.mm,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
-type,Host::VR::Headset::Impl,,Images,engine/src/Host/VR/Headset.mm,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR::Headset,,Impl,engine/src/Host/VR/Headset.cpp,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR::Headset::Impl,,Images,engine/src/Host/VR/Headset.cpp,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,EyePose,engine/src/Host/VR/EyeCamera.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,HeadOrigin,engine/src/Host/VR/EyeCamera.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::Render,,EyeView,engine/src/Host/Render/EyeView.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
@@ -19201,10 +19201,10 @@ type,Host::VR,,EyeOverlay,engine/src/Host/VR/EyeOverlay.h,,,invented,class,"adde
 type,Host::VR::EyeOverlay,,Impl,engine/src/Host/VR/EyeOverlay.mm,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,OverlayFrame,engine/src/Host/VR/EyeOverlay.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR::OverlayFrame,,Controller,engine/src/Host/VR/EyeOverlay.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
-type,Host::VR::Headset::Impl,,Pointer,engine/src/Host/VR/Headset.mm,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR::Headset::Impl,,Pointer,engine/src/Host/VR/Headset.cpp,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::Render,,EyeDrawn,engine/src/Host/Render/Renderer.h,,,invented,using,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,Shove,engine/src/Host/VR/Shove.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
-type,Host::VR::Headset::Impl,,HandView,engine/src/Host/VR/Headset.mm,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR::Headset::Impl,,HandView,engine/src/Host/VR/Headset.cpp,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,io,,Hands,engine/src/Abi/Input.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,io,,HandUse,engine/src/Abi/Input.h,,,invented,enum class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,io,,HandState,engine/src/Abi/Input.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
@@ -19224,3 +19224,9 @@ type,Host::VR,,Toss,engine/src/Host/VR/Toss.h,,,invented,class,"added: VR (docs/
 type,Rabbids,,Eyepiece,engine/src/Rabbids/Player/PlayableActor/PlayableActorHand.cpp,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
 type,Host::VR,,EyeResolution,engine/src/Host/VR/EyeResolution.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Rabbids::PlayableActor,,HandPlace,engine/src/Rabbids/Player/PlayableActor/PlayableActor.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR,,HeadsetGraphics,engine/src/Host/VR/HeadsetGraphics.h,,,invented,class,"added: VR on Vulkan (docs/after-finishing/vr.md, 2026-12-30)",applied
+type,Host::VR,,EyeImage,engine/src/Host/VR/HeadsetGraphics.h,,,invented,struct,"added: VR on Vulkan (docs/after-finishing/vr.md, 2026-12-30)",applied
+type,Host::VR,,GpuTimes,engine/src/Host/VR/HeadsetGraphics.h,,,invented,struct,"added: VR on Vulkan (docs/after-finishing/vr.md, 2026-12-30)",applied
+type,Host::VR::HeadsetGraphics,,Impl,engine/src/Host/VR/Metal/HeadsetGraphics.mm,,,invented,struct,"added: VR on Vulkan (docs/after-finishing/vr.md, 2026-12-30)",applied
+type,Host::VR,,Prepared,engine/src/Host/VR/Headset.cpp,,,invented,struct,"added: VR on Vulkan (docs/after-finishing/vr.md, 2026-12-30)",applied
+type,Host::Render::Vulkan,,DeviceRequest,engine/src/Host/Render/Vulkan/Passes/Presentation.h,,,invented,struct,"added: VR on Vulkan (docs/after-finishing/vr.md, 2026-12-30)",applied

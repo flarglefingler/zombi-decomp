@@ -134,6 +134,7 @@ namespace Host::Render::Vulkan {
     X(CmdCopyBuffer)                                                                                                   \
     X(CmdCopyBufferToImage)                                                                                            \
     X(CmdCopyImageToBuffer)                                                                                            \
+    X(CmdBlitImage)                                                                                                    \
     X(CmdCopyImage)                                                                                                    \
     X(CmdClearColorImage)
 

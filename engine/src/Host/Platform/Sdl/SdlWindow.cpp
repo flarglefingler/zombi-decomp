@@ -87,11 +87,14 @@ public:
             if (!gRunning) break;
 
             // No frames while the window can't be seen
-            if (SDL_GetWindowFlags(window_) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN | SDL_WINDOW_OCCLUDED)) {
-                syncCapture();
-                SDL_WaitEventTimeout(nullptr, kHiddenWindowWaitMilliseconds);
-                continue;
-            }
+#ifdef ZD_VR
+            if (!handler_.drawsWithoutWindow())
+#endif
+                if (SDL_GetWindowFlags(window_) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN | SDL_WINDOW_OCCLUDED)) {
+                    syncCapture();
+                    SDL_WaitEventTimeout(nullptr, kHiddenWindowWaitMilliseconds);
+                    continue;
+                }
 
             frame();
             Gear::perf::frameEnd(

@@ -12,6 +12,7 @@ using MTLStencilOperation = VkStencilOp;
 using MTLBlendFactor = VkBlendFactor;
 using MTLBlendOperation = VkBlendOp;
 using MTLLoadAction = VkAttachmentLoadOp;
+using MTLSamplerAddressMode = VkSamplerAddressMode;
 using MTLResourceOptions = int;
 constexpr auto MTLPixelFormatInvalid = VK_FORMAT_UNDEFINED;
 constexpr auto MTLPixelFormatBGRA8Unorm = VK_FORMAT_B8G8R8A8_UNORM;

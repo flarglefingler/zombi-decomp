@@ -35,6 +35,16 @@ bool hasExtension(const std::vector<VkExtensionProperties>& list, const char* na
                        [&](const VkExtensionProperties& e) { return !std::strcmp(e.extensionName, name); });
 }
 
+// `name` in `enabled`, once, when the driver has it
+void enableExtension(std::vector<const char*>& enabled, const std::vector<VkExtensionProperties>& available,
+                     const std::string& name) {
+    if (std::any_of(enabled.begin(), enabled.end(), [&](const char* other) { return name == other; })) return;
+    if (hasExtension(available, name.c_str()))
+        enabled.push_back(name.c_str());
+    else
+        std::fprintf(stderr, "vulkan: no extension %s\n", name.c_str());
+}
+
 }  // namespace
 
 i32 Context::memoryType(u32 typeBits, VkMemoryPropertyFlags required) const {
@@ -73,7 +83,8 @@ bool Context::create(const ContextOptions& options, std::string& error) {
     for (const VkLayerProperties& layer : layers) report.layers.push_back(layer.layerName);
 
     std::vector<const char*> enabledExtensions;
-    for (const std::string& name : options.instanceExtensions) enabledExtensions.push_back(name.c_str());
+    for (const std::string& name : options.instanceExtensions)
+        enableExtension(enabledExtensions, instanceExtensions, name);
     VkInstanceCreateFlags instanceFlags = 0;
     // A layered driver (MoltenVK, KosmicKrisp) is a "portability" device: the loader hides it unless asked
     if (hasExtension(instanceExtensions, VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME)) {
@@ -149,6 +160,7 @@ bool Context::create(const ContextOptions& options, std::string& error) {
         error = "no Vulkan device (is a driver installed? MoltenVK, KosmicKrisp or a GPU vendor's)";
         return false;
     }
+    const VkPhysicalDevice preferred = options.preferredDevice ? options.preferredDevice(instance) : VK_NULL_HANDLE;
     int bestScore = -1;
     for (VkPhysicalDevice candidate : devices) {
         VkPhysicalDeviceProperties2 properties{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
@@ -200,7 +212,8 @@ bool Context::create(const ContextOptions& options, std::string& error) {
             }
         }
         if (family < 0) continue;
-        const int score = properties.properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? 2 : 1;
+        const bool discrete = properties.properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
+        const int score = candidate == preferred ? 3 : discrete ? 2 : 1;
         if (score > bestScore) {
             bestScore = score;
             extensions = legacy;
@@ -327,6 +340,9 @@ bool Context::create(const ContextOptions& options, std::string& error) {
     if (report.memoryBudget) enabledDeviceExtensions.push_back(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);
     if (report.dynamicRenderingLocalRead && report.apiVersion < VK_API_VERSION_1_4)
         enabledDeviceExtensions.push_back(VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
+    for (const std::string& name : options.deviceExtensions)
+        enableExtension(enabledDeviceExtensions, deviceExtensions, name);
+
     const f32 priority = 1.0f;
     VkDeviceQueueCreateInfo queueInfo{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
     queueInfo.queueFamilyIndex = queueFamily;

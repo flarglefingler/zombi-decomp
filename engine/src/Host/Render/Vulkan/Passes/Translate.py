@@ -24,14 +24,14 @@ def message(match):
 
 def translate(s):
     s = re.sub(r'^#import .*', '', s, flags=re.M)
-    s = s.replace('__strong ', '').replace('cube.textureType','cube->textureType')
+    s = re.sub(r'__strong\b ?', '', s).replace('cube.textureType','cube->textureType')
     s = s.replace('#ifdef __OBJC__', '#if 1')
     s = s.replace('#include "Render/Metal/GpuProfiler.h"', '')
     s = re.sub(r'\[commandBuffer addCompletedHandler:\^\(id<MTLCommandBuffer>\) \{(.*?)\}\];',
                r'commandBuffer->addCompletedHandler([=]() {\1});', s, flags=re.S)
-    s = re.sub(r'\(__bridge id<(\w+)>\)([\w.]+)', r'id<\1>::borrow(\2)', s)
-    s = s.replace('(__bridge MTLRenderPassDescriptor*)target.pass.native',
-                  '*static_cast<MTLRenderPassDescriptor*>(target.pass.native)')
+    s = re.sub(r'\(__bridge id<(\w+)>\)([\w.]+(?:\[\w+\][\w.]*)?)', r'id<\1>::borrow(\2)', s)
+    s = re.sub(r'\(__bridge MTLRenderPassDescriptor\*\)([\w.]+(?:\[\w+\][\w.]*)?)',
+               r'*static_cast<MTLRenderPassDescriptor*>(\1)', s)
     s = s.replace('(__bridge_retained void*)makeShadowMaps(slices)', 'owned(makeShadowMaps(slices))')
     s = re.sub(r'\(__bridge (?:const )?void\*\)(texture(?:Sampler)?\(texKey, assets\)|[\w.]+(?:\[\d+\]\.\w+)?)', r'\1.raw()', s)
     s = re.sub(r'(MTL\w+(?:Descriptor|Values))\*(?![>)])', r'\1', s)
@@ -49,7 +49,8 @@ def translate(s):
     s = re.sub(r'\b\w+\.label = @.*?;', '', s)
     s = s.replace('@"','"').replace('@(', '(')
     s = re.sub(r'\.(contents|length)\b(?!\()', r'->\1', s)
-    s = re.sub(r'\b(\w+RT|viewportTarget|displayTarget|gammaTarget|mask|miniShadow|kept|raw|accum|stencil_|frame|color|texture|tvViewCopy|planes\[i\])\.(width|height|pixelFormat)', r'\1->\2', s)
+    s = re.sub(r'\b(\w+RT|viewportTarget|eyeDepth|displayTarget|gammaTarget|mask|miniShadow|kept|raw|accum|stencil_|frame|color|texture|tvViewCopy|planes\[i\])\.(width|height|pixelFormat)', r'\1->\2', s)
+    s = s.replace('image.mipmapLevelCount', 'image->mipmapLevelCount')
     # Receivers are identifiers, field expressions, or a call to shaderLibrary.
     pattern = r'\[([\w.>\-]+(?:\[\w+\])?(?:\([^\n]*?\))?)\s+([a-zA-Z]\w*)(?::((?:[^;\[\]]|\[[^\]]*\])*))?\](?=\s*[,;:?)])'
     s = re.sub(pattern, message, s)

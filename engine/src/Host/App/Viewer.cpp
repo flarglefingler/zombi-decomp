@@ -2134,6 +2134,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
              scene.objectCount, scene.instances.size(), scene.objectsWithoutMesh, scene.objectsFailed,
              scene.groupMembers, scene.groups, scene.hierarchyChildren, scene.helperMeshes);
 
+#ifdef ZD_VR
+    Host::VR::Headset::prepare();
+#endif
     const Host::Render::DeviceHandle device = Host::Platform::createGraphicsDevice();
     // 0x45B9B9 [I]: no graphics device plays the part of ViD's creation failing
     if (!device) Host::App::startupError(Host::App::kNoEngineText);

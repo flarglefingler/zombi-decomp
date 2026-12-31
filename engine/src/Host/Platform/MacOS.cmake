@@ -79,10 +79,6 @@ set_source_files_properties(
   ${ZD_MACOS_DIR}/WindowScale.mm
   PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 
-if(ZD_VR)
-  include(${CMAKE_SOURCE_DIR}/src/Host/VR/VR.cmake)
-endif()
-
 endif()
 
 # ZOMBI.app (docs/engine.md, The ZOMBI app): the bundle around the App.cmake executable:
