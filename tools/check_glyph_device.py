@@ -6,7 +6,7 @@ The HUD's and the menus' buttons are drawn for the platform that `0x101990B0` se
 the start screen is entered (before the prompt "Press <8> to start") and every frame; the game's controller sends it
 with each update. A prompt reads the platform when it is shown, so a change reaches the prompts shown after it.
 
-What the retail game does (the user's observations): a pad plugged in and untouched has the start screen say "Press A",
+What the retail game does (the maintainer's observations): a pad plugged in and untouched has the start screen say "Press A",
 with no pad it says Enter; after the keyboard has been used the prompts show the keyboard's keys, and the first prompt
 shown after the pad was used shows the pad's button. [I] (T356): the rule is "the last device used"; no code of the exe
 or the DLL that does it was found.

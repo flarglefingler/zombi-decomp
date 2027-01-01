@@ -2,8 +2,7 @@
 """Apply the approved rows of docs/names.csv to the source with clangd's `textDocument/rename`.
 
 A rename that follows the compiler's own idea of "the same symbol": a method, its overrides, its declaration and
-every use in every translation unit, and nothing else called the same (docs/after-finishing/cleanup-plan.md, 7.1 and
-7.2; docs/after-finishing/facelift-tools.md). Files and folders are moved by tools/cleanup_move.py instead.
+every use in every translation unit, and nothing else called the same (docs/after-finishing/facelift-tools.md). Files and folders are moved by tools/cleanup_move.py instead.
 
     tools/cleanup_rename.py --dry-run                      the edit counts per row and per file; nothing is written
     tools/cleanup_rename.py --apply [--mark-applied]       write the edits; mark the rows `applied` in docs/names.csv

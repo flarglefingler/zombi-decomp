@@ -14,7 +14,7 @@ Status: the containers, their open and close, the bodies' loot and the handover 
 use going while the screen is open); the loot screen's list, take, side switch and the chest's
 put-in (L2); the save's records and the chest's dialogues (L3, 4.1); the zombies' random items (6.1);
 the resources manager, its spawners and CCTV hubs (8).
-The user's case runs: the Safe House badge locker opens on E, the screen lists the badge (render
+The maintainer's case runs: the Safe House badge locker opens on E, the screen lists the badge (render
 `loot_screen_badge`), E takes it, and the badge opens `GPE_Door_WoodCardLocker($DAD)` through the
 key card lock (text `loot_badge_door`).
 
@@ -510,7 +510,7 @@ pitch the bullet's impact is at z 4.57..4.77 and the paf's body part is the head
 constraint off, `rope 0`), runs in and presses E, at 60 and 30 fps (33 ms frames) and shot-to-E delays of 0 to 0.8 s;
 the trace shows each step and the checks require them all (prompt, begin accepted, behaviour 0x34, activation, the
 request taken, the application on, the close with the exit callback's use, `DONE`), and no `REFUSED / DROPPED / GONE /
-GRABBED / PUNCHED / NO close`. The same from the user's own spot (194.256, 192.111, the pitch about 4 x -56) and
+GRABBED / PUNCHED / NO close`. The same from the maintainer's own spot (194.256, 192.111, the pitch about 4 x -56) and
 about 100 variations in all (60, 30 and 20 fps; the shot-to-E delay 0 to 1 s; the run-in 0.25 to 1 s; mashed E): all
 open the screen. A bat swing at the body (it hit nothing from there), the loot of the still-hanging body (the prompt is up from the spawn: the walk-in
 places the player at the floor and the screen opens), and a crawler next to it (`Spawn_Mission_02CrawlerCold`, which
@@ -543,7 +543,7 @@ paths is traced by `ZD_LOOT_TRACE`; none printed in the runs above.
 
 ### Status [2026-11-10]
 
-Parked. The user hit the stall twice on a live build (always this corpse, `[3C 34]`, health 75, bat in hand, frames of 30 ms); with the trace build it didn't happen in the first run, and it usually happens while the machine is under load. Not reproduced headless at 20, 30 and 60 fps with real bullets. Untested: one long hitch frame (a dt of 200-500 ms) on the frame of the shot, of the open request, or of the first frame after it (the 'close before the app is on' window above, the fall test's `fallReference - feet z`, a timed state that a long dt skips). To settle it: capture a `ZD_LOOT_TRACE=1` run when it happens (the `interaction 0x34 waiting` lines show the stuck state), or add a test-only hitch option to the headless run and sweep it.
+Parked. The maintainer hit the stall twice on a live build (always this corpse, `[3C 34]`, health 75, bat in hand, frames of 30 ms); with the trace build it didn't happen in the first run, and it usually happens while the machine is under load. Not reproduced headless at 20, 30 and 60 fps with real bullets. Untested: one long hitch frame (a dt of 200-500 ms) on the frame of the shot, of the open request, or of the first frame after it (the 'close before the app is on' window above, the fall test's `fallReference - feet z`, a timed state that a long dt skips). To settle it: capture a `ZD_LOOT_TRACE=1` run when it happens (the `interaction 0x34 waiting` lines show the stuck state), or add a test-only hitch option to the headless run and sweep it.
 
 **2026-11-11: the prompt flickers while the cut body falls; not the stall.** After the skeleton's two matrix buffers
 were mirrored (gore.md 7.2; bisected to merge `2f3a4f39`) the `hanged_loot` case "from outside the zone" (the player 2.1 m from the body, at the
@@ -616,7 +616,7 @@ the activation; the container is not gone (the reference resolves until the obje
 keeps its cadaver); a frame time sweep (about 220 headless runs: `--dt-jitter SEED,MIN,MAX`, 8 to 275 ms frames, 60/45/30/20 fps, E at
 2.6 to 11 s, W held, mashed E, the head cut at 3 to 6 s or none, starts from 36 places around the cut corpse and 96
 around the uncut one): every loot whose begin was accepted opened the screen and closed with Tab, with no zombie
-attacking; the sectors keep the corpse active at the user's spot (`--object-activity`);
+attacking; the sectors keep the corpse active at the maintainer's spot (`--object-activity`);
 the walk-in's teleport places the player at 1.0 m from the callback point (it can't produce the report's 0.5 to 0.65 m from the corpse, which
 is a player placed there by something else, or a corpse that lay elsewhere).
 

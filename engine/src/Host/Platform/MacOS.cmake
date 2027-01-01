@@ -1,5 +1,5 @@
 # macOS: the one file that names this operating system's part of the host (docs/after-finishing/
-# wave6-platform-layout.md): its sources, its frameworks and the .app bundle. engine/CMakeLists.txt
+# README.md here): its sources, its frameworks and the .app bundle. engine/CMakeLists.txt
 # includes it once, under `if(APPLE)`, after every portable target of the host exists, so the portable
 # lists and App.cmake, Overlay.cmake and DebugFeatures.cmake name no framework. A new OS is another file
 # like this one (Linux.cmake, Windows.cmake) with its own `if`; Platform/README.md lists what it must give.

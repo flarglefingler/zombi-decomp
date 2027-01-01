@@ -2,7 +2,7 @@
 """Finds what the docs say about the tree that is no longer true: dead links, missing paths, renamed identifiers.
 
 The facelift moves and renames hundreds of files; the docs (60 files, 3,000+ path citations) are the spec and must
-follow (docs/after-finishing/cleanup-plan.md, 7.3 and 9; docs/after-finishing/facelift-tools.md).
+follow (docs/after-finishing/facelift-tools.md).
 
     tools/check_doc_paths.py                          list every miss, per class, per doc
     tools/check_doc_paths.py --baseline FILE          list only the misses that are not in FILE (exit 1 if any)

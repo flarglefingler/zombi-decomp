@@ -1,5 +1,5 @@
 # Windows: the one file that names this operating system's part of the host (docs/after-finishing/windows-linux-port.md; the
-# layout rule is wave6-platform-layout.md). engine/CMakeLists.txt includes it once, under `if(WIN32)`, after every portable
+# layout rule is in README.md here). engine/CMakeLists.txt includes it once, under `if(WIN32)`, after every portable
 # target of the host exists. Everything SDL3 does on its own (the window, audio, dialogs, the message box, the text
 # renderer) is Sdl/SdlPlatform.cmake's; this file adds what is Windows's: the folders, the benchmark's process measurements,
 # the libraries and the manifest. Compiled with mingw-w64 from macOS (engine/cmake/mingw-w64-x86_64.cmake); never run on Windows.

@@ -165,7 +165,7 @@ The **object filters** (`0x63CDB0`) the callers queue (`0x10000`, `0x90000`, `0x
 | Row | Status |
 |---|---|
 | SCR-01 | **Done** (B10): §1 (0 unregistered, 0 base-class walks, 7 unbound by data), the tool options and the check |
-| SCR-02 | **Retail** (B10b): the live SCR runtime outside the verified paths (zone entry and exit against the flash and the sound, `Snipe_Update`'s render, the 159 opcodes' gameplay paths) needs the user's retail run; what the data settles is in §5 (the waits, no nested frame) and in scripts.md 6 (the 21 methods the shipped rules reach, the 159 handlers) |
+| SCR-02 | **Retail** (B10b): the live SCR runtime outside the verified paths (zone entry and exit against the flash and the sound, `Snipe_Update`'s render, the 159 opcodes' gameplay paths) needs the maintainer's retail run; what the data settles is in §5 (the waits, no nested frame) and in scripts.md 6 (the 21 methods the shipped rules reach, the 159 handlers) |
 | SCR-03 | **Unreachable / permanent** (B10b): no wait is nested (§5: 149 library procedures, none holds a wait opcode), no trigger needs a base-class walk (§1), the world reinit's `SF_`, `PHOTO` and call-link parts are used by no script or DLL call (T134), the guard limits (T143) and the 64-bit token and key mappings (T108) are host representations; only T289's first-apply frame stays a retail check |
 | SCR-04 | **Done** (B10b): the mover mirrors the DLL's state machine ([mover](../gpe/mover.md)) and each of §5's seven combinations has a live run on its real object (`tools/check_movers.py`, case `movers`); `Test_IsAtHalfCycle` and `Exec_HideObjectMover`, which nothing calls, are registered; T278 retired |
 | SCR-05, SCR-08 | original behaviours reproduced; unchanged |
@@ -244,7 +244,7 @@ T105 (object and component keys in place of the retail pointer) and T178 (the fo
 
 ### 7.9 Retail look checks (REN-16)
 
-All the user's: the Front Gates tree cards ([material.md](material.md): the blended cards of `BUCK_Background01` draw in list order), the special zombies' hair and visors, the hairlines and the eyes, the heads at doorways and the first-person arms in the dark ([visual.md](visual.md), Retail checks 1 to 4), and the Circus arena lamps' flares ([postprocess.md](postprocess.md), lens dirt). No trace settles them.
+All the maintainer's: the Front Gates tree cards ([material.md](material.md): the blended cards of `BUCK_Background01` draw in list order), the special zombies' hair and visors, the hairlines and the eyes, the heads at doorways and the first-person arms in the dark ([visual.md](visual.md), Retail checks 1 to 4), and the Circus arena lamps' flares ([postprocess.md](postprocess.md), lens dirt). No trace settles them.
 
 **Retail checks** raised (zones and the GamePad): the GamePad `Online` and `PaintSpray` applications' dormant updates (§2.3: whether HUD_ONLINE_DRC, FIRe player 5, ever shows on PC); a trigger or door zone entered at speed (the pair is the shapes' at the last step: a fast body that skims a zone's corner between steps is no longer paired by its bounding box); the pistol and shotgun muzzle have no bullet trail (the `.trg` header says so, the engine drew none that a view shows); the `TextDisplayer` labels (§2.1); a death inside an `AI_NoRespawn` zone (the Safe House's subway, `LD_ZDE_NoPlayersZombies*`): the survivor's zombie waits at the zone's object, not where the survivor fell.
 

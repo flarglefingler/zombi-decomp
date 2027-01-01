@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Palace vent's grab: two frames of no level, reproduced from the original (known-bugs.md #248).
 
-The user crawls into the Palace's vent (M06_PalaceSAS1toPalace, the "CROUCH IN" area at -321.5, -12.6, 6.0) and
+The player crawls into the Palace's vent (M06_PalaceSAS1toPalace, the "CROUCH IN" area at -321.5, -12.6, 6.0) and
 the zombie beside it grabs. The crouch-area grab's three paired actions (405, 406, 407) follow one another with
 a gap, and the first of them has no way to keep the crouch's hips curve off for it:
 

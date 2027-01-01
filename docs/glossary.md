@@ -42,7 +42,7 @@ The words a newcomer trips on, in alphabetical order. For where the folders are,
 
 **Enhancements.** The branch planned to carry changes that differ from the original, once the faithful game is complete ([after-finishing/enhancements.md](after-finishing/enhancements.md)). Nothing for it is built on the faithful line.
 
-**Facelift.** The 2026-11 clean-up of the whole code base: names, folders, merged files, readability, docs, with the compiled code unchanged ([after-finishing/cleanup-plan.md](after-finishing/cleanup-plan.md)). It ran in waves (0 to 8): wave 7 is the docs, wave 8 the logging, asserts and option parity (done 2026-11-30).
+**Facelift.** The 2026-11 clean-up of the whole code base: names, folders, merged files, readability, docs, with the compiled code unchanged. It ran in waves (0 to 8): wave 7 is the docs, wave 8 the logging, asserts and option parity (done 2026-11-30).
 
 **Fingerprint (object-code fingerprint).** `tools/cleanup_fingerprint.py`: a hash per function of the compiled code with names masked. It says `identical` after a pure rename or move, so the facelift proves it changed no behaviour. See [after-finishing/facelift-tools.md](after-finishing/facelift-tools.md).
 
@@ -118,7 +118,7 @@ The words a newcomer trips on, in alphabetical order. For where the folders are,
 
 **Tuning.** `Rabbids::Tuning`: how the gamecode reads a reflected field (`readFloat`, `readInt`, `readUint`, `readBool`, `readVec3`, `readKey`); it logs a field it cannot find.
 
-**Wave.** One step of the facelift's plan. Wave 4 was the gamecode, wave 5 the engine, wave 6 the host, wave 7 the docs, wave 8 the logging layer, the asserts and the fatal box, the exe's option parser and the shader manifest ([after-finishing/wave8-logging-parity.md](after-finishing/wave8-logging-parity.md)); all are done. The plan is [after-finishing/cleanup-plan.md](after-finishing/cleanup-plan.md) section 8, what each wave did is listed in its section 12.
+**Wave.** One step of the facelift's plan. Wave 4 was the gamecode, wave 5 the engine, wave 6 the host, wave 7 the docs, wave 8 the logging layer, the asserts and the fatal box, the exe's option parser and the shader manifest ([after-finishing/wave8-logging-parity.md](after-finishing/wave8-logging-parity.md)); all are done and their working notes are in the git history.
 
 **World / world group (`.wor`, `.wog`).** A world is a set of objects and render settings; a world group (`.wog`) is the set a level state loads. A "level state" is a named group of worlds (`--list-wogs`). See [levels.md](levels.md), [formats/world.md](formats/world.md).
 

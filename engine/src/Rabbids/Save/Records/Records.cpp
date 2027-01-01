@@ -107,7 +107,7 @@ reflx::Node* fieldOrNull(reflx::Node& value, const char* name) {
 // [I] T276, host-save compatibility only: the first registered writer (2026-10-16, before the DLL's descriptors
 // of 0x101C6xxx / 0x101C7xxx were traced, 2026-10-18) wrote an object key (loadedWog and its kin, the DLL's
 // type 0x27) as type 0x28 with the same four bytes. The retail reader skips a field whose stream type is not
-// the registered one (0xBB1FC0), which dropped the saved level state of the user's shelter save. No
+// the registered one (0xBB1FC0), which dropped the saved level state of the maintainer's shelter save. No
 // registered field has type 0x28. Returns whether any node changed.
 bool migrateLegacyKeyType(reflx::Node& value) {
     bool changed = false;

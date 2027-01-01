@@ -8,7 +8,7 @@ and the retail observations still needed.
 
 The flow, streaming, missions, death/rebirth, native saves, front end and Bink
 playback are implemented. Weather and Front Gates thunder run through the
-shipped data and SCR rules. The user reports campaign play through **M13,
+shipped data and SCR rules. The maintainer reports campaign play through **M13,
 Save the Girl** (2026-11-06); this is live progression, not a complete-game
 verification claim. Remaining host differences and unreached paths are in
 [../../deviations.md](../../deviations.md).
@@ -58,7 +58,7 @@ retail run; do not infer them from a host fixture:
   Safe House objective lights; the two possibly lost Prepper lines (#101) and
   tutorials that remain visible (#105).
 - **Shortcuts:** first-use presentation from either side and the PC E-mashing
-  gauge's decay speed. E is confirmed by the user and traced through action
+  gauge's decay speed. E is confirmed by the maintainer and traced through action
   `0x103`; its binding is not an open question.
 - **Shelter wake-up:** Prepper dialogue after sleeping/continuing at Front Gates,
   bunker and Gas Station shelters (original bug #204).

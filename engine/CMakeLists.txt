@@ -793,7 +793,7 @@ add_executable(zd_bink src/Host/Tools/Bink.cpp)
 target_link_libraries(zd_bink PRIVATE zd_engine)
 
 # The host: the renderer, the platform layer, the app, the status overlay and the developer features
-# (docs/after-finishing/wave6-platform-layout.md). This file lists only what is portable: the shared
+# (engine/src/Host/Platform/README.md). This file lists only what is portable: the shared
 # sources and the libraries they need. Each operating system's own sources, frameworks and packaging
 # are in one file under src/Host/Platform, included at the end of this section: macOS's is MacOS.cmake
 # (the Metal renderer's sources, Cocoa and CoreAudio glue, the .app bundle). A new OS adds its own file

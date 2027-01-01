@@ -1,6 +1,6 @@
 # The PS4 build: what its files hold (names and structure only)
 
-The user added the PS4 release of ZOMBI (`references/ZOMBIPS4/`: `eboot.bin`, the PS4 counterpart of `ZOMBI.exe`, and `Rabbids.orbis.f.prx`, the counterpart of `Rabbids.win32.f.dll`), hoping for a trove of developer asserts, prints and names. This study reads both files in place, measures what is there and says what it is good for. Written 2026-11-15. Everything below is **[V]** (read in the files) unless marked **[I]**.
+The maintainer added the PS4 release of ZOMBI (`references/ZOMBIPS4/`: `eboot.bin`, the PS4 counterpart of `ZOMBI.exe`, and `Rabbids.orbis.f.prx`, the counterpart of `Rabbids.win32.f.dll`), hoping for a trove of developer asserts, prints and names. This study reads both files in place, measures what is there and says what it is good for. Written 2026-11-15. Everything below is **[V]** (read in the files) unless marked **[I]**.
 
 Tools: [`tools/ps4/`](../../tools/ps4/) (`ps4_self.py` the container, `ps4_nids.py` the imports, `ps4_names.py` the strings; `python3 tools/ps4/test_ps4_tools.py` for the tests). The curated name list is [ps4-names.csv](ps4-names.csv); the coded log lines and their scheme are in [lyn-log-codes.md](lyn-log-codes.md).
 
@@ -166,7 +166,7 @@ The EDGE assertion expressions describe the animation library's preconditions (f
 ### What the PS4 build gives us
 
 1. **The coded-log scheme** ([lyn-log-codes.md](lyn-log-codes.md)): the format, the 26 tags and their casing, the code families.
-2. **The real casing and shape of LyN's source tree** (section 4): `Contrib\<TAG>\Sources\<Area>\<TAG>_<Name>.cpp`; useful for the plan's target tree (cleanup-plan 5.1): keep the folder tags as the engine spells them and class files as `<Tag>_<Name>` words.
+2. **The real casing and shape of LyN's source tree** (section 4): `Contrib\<TAG>\Sources\<Area>\<TAG>_<Name>.cpp`; useful for the plan's target tree: keep the folder tags as the engine spells them and class files as `<Tag>_<Name>` words.
 3. **Name sources for engine-level things** the PC exe also has but the repo does not use yet (sections 5, 6): the `Implementation` classes behind each engine interface, the save state machine, the BIG file-system variants, the 48 engine object types, the 199 script-evaluator op names, the shader technique and render-target names, 22 option keys.
 4. **Module grouping of the natives** (which natives one source file registers), from the table's group order.
 5. **29 PS4-only names** (the platform back ends): irrelevant to the macOS port.

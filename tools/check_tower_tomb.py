@@ -13,7 +13,7 @@ BREATH = "Amb_Sfx_Zmb_Geole_Rd.set"
 
 
 def breathing(folder):
-    # Start in the authored entrance volume, then go to the user's reported view.
+    # Start in the authored entrance volume, then go to the maintainer's reported view.
     # Starting directly at that view would bypass SEQ_Zombis_Geole's activation volume.
     log = run(folder, "--wog", WOG, "--start", "-214.75,-59.8,-23.05,90",
               "--teleport", "2,-217.031,-52.158,-26.233,89.6",

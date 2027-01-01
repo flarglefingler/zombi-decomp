@@ -2,7 +2,7 @@
 
 Everything the docs and the code comments say is **explicitly not mirrored, not traced, not implemented, not built, not decoded, left open or still to be checked**, collected once, de-duplicated, verified against the code where the sweep could, and sorted into five categories so it can be worked one category at a time. It exists to make the project feel complete: each item can change behaviour however slightly, so none is dropped as "minor" unless it cannot change anything observable (libm last bits, log wording, debug text; those are not listed). Plain `[I]` stand-ins that state no missing piece are not listed either; they live in [deviations.md](deviations.md) (Temporary).
 
-Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; nothing was built or run). Sources: every non-retired row of [deviations.md](deviations.md) (the permanent table and T1 to T321), [known-bugs.md](known-bugs.md), [roadmap.md](roadmap.md), [player.md](player.md), [levels.md](levels.md), [engine.md](engine.md), `docs/formats/**`, `docs/gameplay/**`, `docs/gpe/**`, and the comments in `engine/src/**` and `tools/**`. The after-finishing docs are excluded. 1,475 raw findings from 11 sweeps merged into 1,093 items (1,029 rows are listed on 2026-11-14, after the done rows were deleted and the new ones added, counted from the rows; 1,049 on 2026-11-16 after the 19 rows of the [untraced-items audit](after-finishing/untraced-audit.md), OT-1223 to OT-1241: 6 A, 12 B, 1 C; 1,050 after OT-1242, wave 3c); where two sweeps disagreed on an item the one with the longer evidence decided, and a "see" in the Needs column cross-references other items that cite the same address.
+Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; nothing was built or run). Sources: every non-retired row of [deviations.md](deviations.md) (the permanent table and T1 to T321), [known-bugs.md](known-bugs.md), [roadmap.md](roadmap.md), [player.md](player.md), [levels.md](levels.md), [engine.md](engine.md), `docs/formats/**`, `docs/gameplay/**`, `docs/gpe/**`, and the comments in `engine/src/**` and `tools/**`. The after-finishing docs are excluded. 1,475 raw findings from 11 sweeps merged into 1,093 items (1,029 rows are listed on 2026-11-14, after the done rows were deleted and the new ones added, counted from the rows; 1,049 on 2026-11-16 after the 19 rows of the the untraced-items audit, OT-1223 to OT-1241: 6 A, 12 B, 1 C; 1,050 after OT-1242, wave 3c); where two sweeps disagreed on an item the one with the longer evidence decided, and a "see" in the Needs column cross-references other items that cite the same address.
 
 **How far to trust a row.** The A, B and E calls are readings of the docs checked against the code by grep and `git log -S`, not Ghidra sessions. A row whose verification says "status not verified" or "may be STALE" rests on the doc wording alone and must be re-checked in the code before work starts; some B rows say a census is needed (if it finds a shipped user the row moves to A). An item that turns out already done is a category D finding: delete the row and fix the text.
 
@@ -12,7 +12,7 @@ Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; noth
 |---|---|---:|---|
 | A | traceable and implementable now | 205 | one file per agent group, below |
 | B | unreachable with shipped data | 361 | [b.md](open-traces/b.md) |
-| C | needs a retail check by the user | 210 | [c.md](open-traces/c.md) |
+| C | needs a retail check by the maintainer | 210 | [c.md](open-traces/c.md) |
 | D | stale, duplicate or already done | 167 | [d.md](open-traces/d.md) |
 | E | blocked on tooling or a permanent platform adaptation | 108 | [e.md](open-traces/e.md) |
 | | total | 1051 | |
@@ -28,7 +28,7 @@ By module group (the six groups are also the six agents of category A). The A co
 | enemies-combat | 18 | 50 | - | 20 | 2 |
 | flow-gpe | 1 | 60 | - | 39 | 22 |
 
-Category A by size (S about an agent-hour, M a few hours, L a day or more), counted from the rows on 2026-11-14: S 113, M 70, L 23 (S 175, M 98, L 27 on 2026-11-11; the 52 done rows were deleted on 2026-11-14, [marker-sweep.md](marker-sweep.md) 5.1).
+Category A by size (S about an agent-hour, M a few hours, L a day or more), counted from the rows on 2026-11-14: S 113, M 70, L 23 (S 175, M 98, L 27 on 2026-11-11; the 52 done rows were deleted on 2026-11-14, the first marker sweep 5.1).
 
 IDs are `OT-0001` and up, numbered by category, group and source, and are stable: when an item closes, delete its row and leave the number unused (do not renumber).
 
@@ -77,7 +77,7 @@ B items are exe or DLL paths that no shipped object, script or level takes (the 
 
 Proposed split: three agents, (physics-world + sound-misc), (rendering + player-ui), (enemies-combat + flow-gpe), each starting with the rows marked "census needed" (they may move to A), then the transcribe candidates. Each B item that stays a stub gets one line in its spec naming the census, so it is never raised again.
 
-## 4. Category C: retail checks (the user)
+## 4. Category C: retail checks (the maintainer)
 
 The walk-through, in the order of the game with the steps and what each outcome means, is [retail-checklist.md](retail-checklist.md); c.md is the row list it was built from.
 
@@ -100,11 +100,11 @@ How to use it: play with the checklist open, tick a line when done, and note the
 
 ## 5. Category D: stale, duplicate or already done
 
-166 findings in [d.md](open-traces/d.md); for each, what closed it and the text to change. **Done in the same commit as this list:** the doc text of every D finding whose closing the code showed (deviations.md rows and sub-items, formats, gameplay, player, engine, roadmap; sub-items keep their numbers as "Retired" so citations in code and docs still resolve). **Code comments:** 11 findings were "code comment still stale"; all are fixed (7 verified fixed 2026-11-13, OT-1057 and OT-1058 fixed 2026-11-13, OT-0952 and OT-1014 fixed 2026-11-14, [marker-sweep.md](marker-sweep.md) 5.2); each row's status says so. The file stays: 8 rows say why they were kept or not changed (OT-0969, OT-0981 to OT-0984, OT-0986, OT-1009, OT-1018), and 74 rows have not been checked against the code since they were written.
+166 findings in [d.md](open-traces/d.md); for each, what closed it and the text to change. **Done in the same commit as this list:** the doc text of every D finding whose closing the code showed (deviations.md rows and sub-items, formats, gameplay, player, engine, roadmap; sub-items keep their numbers as "Retired" so citations in code and docs still resolve). **Code comments:** 11 findings were "code comment still stale"; all are fixed (7 verified fixed 2026-11-13, OT-1057 and OT-1058 fixed 2026-11-13, OT-0952 and OT-1014 fixed 2026-11-14, the first marker sweep 5.2); each row's status says so. The file stays: 8 rows say why they were kept or not changed (OT-0969, OT-0981 to OT-0984, OT-0986, OT-1009, OT-1018), and 74 rows have not been checked against the code since they were written.
 
 ## 6. Category E: blocked or permanent
 
-108 rows in [e.md](open-traces/e.md): 79 read as permanent platform adaptations (macOS/Metal/SDL3 in place of Windows/Direct3D/DirectInput/XAudio2, the host CPU's libm and SSE estimates, the GamePad's second screen, Windows CRT state the DLL initialises from the stack) and 28 blocked on something outside the repo (plus 1 closed row still listed, SA-033) (a retail capture, a Ghidra decompile of code the exe does not contain, an external binary such as the Bink DLL). **How to work it:** one agent checks that every permanent adaptation has its row in [deviations.md](deviations.md) (permanent table) with the evidence and a toggle where behaviour differs, and removes the ones that turn out to be mirrorable (they move to A); the blocked ones wait for the named unblocker: the user runs the capture or Ghidra export and the item moves to A or C.
+108 rows in [e.md](open-traces/e.md): 79 read as permanent platform adaptations (macOS/Metal/SDL3 in place of Windows/Direct3D/DirectInput/XAudio2, the host CPU's libm and SSE estimates, the GamePad's second screen, Windows CRT state the DLL initialises from the stack) and 28 blocked on something outside the repo (plus 1 closed row still listed, SA-033) (a retail capture, a Ghidra decompile of code the exe does not contain, an external binary such as the Bink DLL). **How to work it:** one agent checks that every permanent adaptation has its row in [deviations.md](deviations.md) (permanent table) with the evidence and a toggle where behaviour differs, and removes the ones that turn out to be mirrorable (they move to A); the blocked ones wait for the named unblocker: the maintainer runs the capture or Ghidra export and the item moves to A or C.
 
 ## 7. Keeping this list true
 

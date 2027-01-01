@@ -162,7 +162,7 @@ Offscreen renders (no window, no audio) with Fill at 16:9, 16:10 (1440x900), 21:
 - **Not rendered**: the dead screen, the credits, the leaderboard, the loading box and the popup were not looked at at the wide shapes (the loading box is anchored to the top right by its instance name, the others are centred by default). Only the HUD's side elements seen in the renders above were seen in place.
 - **Videos** (Bink) and the boot image fit inside the window-sized target and pillarbox or letterbox in black by themselves; checked by reading, not rendered.
 - **A live resize** (dragging the window, full screen) applies Fill at the next frame because every target follows the drawable's size; this was not exercised on a live window in this work (the offline runs have a fixed size). Both modes use the same drawable, so no swapchain change is involved.
-- **The field is Hor+ with no cap**: a very wide window shows a strongly stretched edge of the picture; a limit (as many ports have) is a choice for the user.
+- **The field is Hor+ with no cap**: a very wide window shows a strongly stretched edge of the picture; a limit (as many ports have) is a choice for the maintainer.
 - **No in-game settings page**: the setting is the environment variable, `aspect.cfg` and the console's `aspect` command; the game's own options menu is the DLL's and was left alone.
 - **The pause wall at 32:9** is scaled 3x about its centre (the texture is soft); a tiled or other treatment is a matter of taste.
 - The 'Window aspect' row of [enhancements.md](enhancements.md) and T313 point here.

@@ -1,6 +1,6 @@
 # ZOMBI decompilation / native reimplementation
 
-A faithful native macOS/Metal reimplementation of the PC release of ZOMBI (Ubisoft, LyN engine). The engine is reimplemented from `ZOMBI.exe`; the gamecode (`Rabbids.win32.f.dll`, `rabbids::` classes) is recovered functionally and kept behind the same engine/gamecode boundary the original has.
+A faithful native reimplementation (macOS, Windows, Linux) of the PC release of ZOMBI (Ubisoft, LyN engine). The engine is reimplemented from `ZOMBI.exe`; the gamecode (`Rabbids.win32.f.dll`, `rabbids::` classes) is recovered functionally and kept behind the same engine/gamecode boundary the original has.
 
 ## Read first
 
@@ -8,7 +8,7 @@ A faithful native macOS/Metal reimplementation of the PC release of ZOMBI (Ubiso
 - [docs/conventions.md](docs/conventions.md): how the code is organised and how work is checked. **Follow it.**
 - [docs/architecture.md](docs/architecture.md): where things live (LyN's modules and the game's classes to folders, how a frame flows); [docs/glossary.md](docs/glossary.md): the words (LyN, Gear, Abi, FIRe, SLib, `[I]`...).
 - [docs/engine.md](docs/engine.md): build, run, layout, tools, debug variables.
-- [docs/roadmap.md](docs/roadmap.md): the plan, the working rules for parallel agents, and who owns which task.
+- [docs/roadmap.md](docs/roadmap.md): how to work on it and what is still open.
 - The spec for what you're working on: `docs/formats/*.md`, [docs/player.md](docs/player.md), [docs/levels.md](docs/levels.md).
 
 ## Rules (summary of the two docs above)
@@ -30,7 +30,7 @@ A faithful native macOS/Metal reimplementation of the PC release of ZOMBI (Ubiso
 - No game files in the repo (`references/`, `out/`, `engine/build/` are git-ignored).
 - No leaked Ubisoft source. The Just Dance 4 ELF (`references/JD4/`) is for names and structure only, never byte layouts. Where a name comes from (the DLL, the exe, the AI table, the data, JD4, the PS4 or Wii U builds, or us) is recorded in `docs/names.csv` (the `source` column) and in the header comment of the class; there is no prefix that marks it (the old `zd_` prefix is gone).
 - Don't redistribute game audio. Write renders and WAVs outside the repo (`out/` or a scratch folder).
-- The repo is private. Don't put the user's e-mail address anywhere.
+- No personal information in files, commit messages or file names: no real names, e-mail addresses, home-folder paths (`/Users/<name>`), device names or signing identities. Write build logs outside the repo.
 - Claude-authored commit messages end with `Co-Authored-By: <the Claude model that wrote them> <noreply@anthropic.com>` (for example `Claude Sonnet 5.5`; use the attribution line the session gives, never a model that did not write the commit); other agents use their own attribution (AGENTS.md).
 
 ## Build and data

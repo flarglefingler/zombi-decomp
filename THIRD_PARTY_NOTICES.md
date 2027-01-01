@@ -1,5 +1,12 @@
 # Third-party notices
 
+The [GPL-3.0 license](LICENSE) covers this project's own code. It does not cover the material below.
+
+## ZOMBI
+
+ZOMBI, ZombiU and LyN are Ubisoft's. The logo, app icon and game screenshots in this repository
+(`data/github`, `engine/assets`) show Ubisoft's artwork and are not licensed by this project. No game data is included.
+
 ## Video playback
 
 ZOMBI uses unmodified [FFmpeg 9.0.2](https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz)

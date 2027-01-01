@@ -19,7 +19,7 @@
 #   the Wine smoke: when CrossOver's wine exists, the unpacked zip is started under it (ZOMBI.exe --list-switches must exit 0
 #                and print the switch list; a start with no Data must not die on loading). Skipped, with a message, otherwise.
 #
-# Ours, not the original's. Unverified: the zip was made on this Mac and never opened on Windows.
+# Ours, not the original's. Unverified: the zip was made on a Mac and never opened on Windows.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -82,6 +82,7 @@ done
 mkdir -p "$STAGE/resources"
 rsync -a --exclude=Data "$APP/resources/" "$STAGE/resources/"
 
+cp LICENSE "$STAGE/LICENSE"
 cp THIRD_PARTY_NOTICES.md "$STAGE/THIRD_PARTY_NOTICES.md"
 
 # The README: four lines, the commit stamped in the first; CRLF so that Notepad shows the lines

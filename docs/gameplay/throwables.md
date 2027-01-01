@@ -323,7 +323,7 @@ host scheduling limit remains. No second manager reset was introduced.
 
 ## 8. Holding and throwing: the live report (2026-10-16)
 
-[V] The user's live report on main: the throw "far too weak", the item stuck in the hand or the arm
+[V] The maintainer's live report on main: the throw "far too weak", the item stuck in the hand or the arm
 snapping back without a throw, and a spent item left in an empty hand with the RELOAD prompt.
 Headless runs of the throw paths (wheel and quick slot; repeated, moving, sprinting, right after the
 take-out, last of a stack, cancelled by the wheel or a run), a randomised sweep of those inputs, and

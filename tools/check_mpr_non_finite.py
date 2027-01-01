@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """MPR on a non-finite pair: the exe's hang, and our guard (docs/deviations.md 15, docs/formats/motion_library.md 8.5).
 
-The user's live play froze with the main thread in `mot::mprOverlap`: a zombie burning to death started its ragdoll
+The maintainer's live play froze with the main thread in `mot::mprOverlap`: a zombie burning to death started its ragdoll
 (`PhysicsBody::setMoveMode` -> `ignoreOverlappedBodies`), which queries the world with its body's box, and that box was
 centred at (-311.32, 113.96, NaN). The exe's MPR (0x91ACF0, the box-capsule pair and every pair with a hull) ends only
 on tests that are CMPLEPS / CMPLTPS (false on a NaN) and has no counter, so a NaN pair never ends it: the exe hangs on

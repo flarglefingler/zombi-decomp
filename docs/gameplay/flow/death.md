@@ -284,7 +284,7 @@ The replacement guard in `0x101BB790`, the 29-entry selection in `0x102D8FB0` an
 
 The next survivor (`0x102D8FB0`) reads the player manager's flags (`m_NameDatabase[i].m_HasBeenUsed`, byte `+0xDD` of each `0x148` row). They are written there (`0x102D8FB0`), copied to the save's `playerManager.characters` (`0x101BFD30` -> `0x102DC8F0`) and restored from it at each manager reinit (`0x102DD2B0` -> `0x101BE360` -> `0x102DC840`: the smaller of the two counts). No other function in the player-manager, save-manager or game-flow ranges writes them. A new game (`0x101BB750` -> `0x101BB160`) copies the shipped default profile, whose `characters` list is empty, so nothing is restored and the flags stay what the process left them (the manager is a kit object, loaded at the boot). After an earlier campaign in the same process (Continue a save at survivor 1, quit, delete the slot, new game) the Nightmare death skips entry 1 and wakes the player as entry 2, the police officer (the live report of 2026-11-18, known-bugs.md #262). `new_game_survivor` plays both (a clean process: entry 1). Here a new game resets the flags to the data's (deviations.md 19), so the second case also gives entry 1. A first run, a Continue (the save's list is restored) and a death in the Safe House are unaffected.
 
-**Retail check 2026-11-23.** The reading above (the flags stay what the process left them across a new game) predicted that, after Continue, quit and delete the slot, a new game's Nightmare death gives the police officer. The user played exactly that in the retail game and woke up as the casual woman: retail does not leak the flags. The mechanism in the exe is not traced (the `Mng_Player` kit object may be reloaded when the slot is deleted or a new game starts); the port resets the flags in `SaveManager::newGame` ([deviations.md](../../deviations.md) 19), which gives the retail result. Known-bugs.md #262 is withdrawn.
+**Retail check 2026-11-23.** The reading above (the flags stay what the process left them across a new game) predicted that, after Continue, quit and delete the slot, a new game's Nightmare death gives the police officer. The maintainer played exactly that in the retail game and woke up as the casual woman: retail does not leak the flags. The mechanism in the exe is not traced (the `Mng_Player` kit object may be reloaded when the slot is deleted or a new game starts); the port resets the flags in `SaveManager::newGame` ([deviations.md](../../deviations.md) 19), which gives the retail result. Known-bugs.md #262 is withdrawn.
 
 ### Nightmare death route [V DLL/data]
 
@@ -319,7 +319,7 @@ spawn on area return or continue.
 
 These search and damage calls were missing. Before the fix, a real loot drag emptied
 the container, but an area round trip recreated the body with its medkit; the next
-save still held the old map and inventory. The user's copied Tower record has the
+save still held the old map and inventory. The maintainer's copied Tower record has the
 same uninfected-body condition. `survivor_corpse_retirement` checks looting, area
 return, bed save and fresh-process continue, plus an untouched-body control and
 damage retirement. The separate infected-kill `john_doe_persistence` check remains

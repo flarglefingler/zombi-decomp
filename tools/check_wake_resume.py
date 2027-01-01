@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A shelter save continued, quit during the Prepper's line, continued again (gameplay/flow/saves.md 5).
 
-The user's Front Gates shelter save (references/user-saves-20261016, copied into a temporary folder
+The maintainer's Front Gates shelter save (references/user-saves-20261016, copied into a temporary folder
 at run time; never into the repo) is continued from the live front end (ZOMBI --front-end-play,
 synchronous loads) with the loading video skipped:
   - the resume cinematic (CineEVT_RTC_BuckFG_Shelter) holds the TV's view from the set-up, so the

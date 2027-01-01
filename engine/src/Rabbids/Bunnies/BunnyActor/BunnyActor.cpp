@@ -33,7 +33,7 @@
 // frame, vt+0x48 / vt+0x4C / vt+0x50, with the death's start); the rage, the sleeper and the roam; the take of the
 // spawner's tuning; then the small parts that were files of their own: the smell sound, the stuck zombie, the decay,
 // the difficulty's values, the burn and the push of its neighbours. Each part keeps its own comments, addresses and
-// markers. This unit is built with -ffp-contract=off (docs/after-finishing/cleanup-plan.md, wave 4): the pragmas
+// markers. This unit is built with -ffp-contract=off (docs/conventions.md, 5): the pragmas
 // below, one in front of the smell sound (fused, as the DLL's) and the others where the code was, are its contract.
 // Was: bunny_actor.cpp, bunny_actor_sound.cpp, bunny_actor_stuck.cpp, bunny_actor_decay.cpp,
 // bunny_actor_difficulty.cpp, bunny_actor_burn.cpp, bunny_actor_push.cpp (wave 4.2).

@@ -519,7 +519,7 @@ void PlayerManager::survivorUsedSet(const std::vector<u8>& used) {
 }
 
 void PlayerManager::survivorUsedReset() {
-    // A new game starts from the data's flags, as retail does (the user's retail check of 2026-11-23: after
+    // A new game starts from the data's flags, as retail does (the maintainer's retail check of 2026-11-23: after
     // Continue, quit and delete the slot, the new game's Nightmare death gives the second survivor). Without this
     // the flags stay as the process left them: a new game (0x101BB750) copies the shipped default profile, whose
     // characters list is empty, so the restore at the manager's reinit (0x101BE360 -> 0x102DC840) copies nothing.
