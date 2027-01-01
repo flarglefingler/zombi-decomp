@@ -95,8 +95,11 @@ ExternalProject_Add(zd_ffmpeg
     --enable-decoder=bink,binkaudio_rdft,binkaudio_dct
     --enable-shared --disable-static
     --disable-programs --disable-doc --disable-network --disable-autodetect --disable-iconv
+  # The byproducts are what the install writes, and CMake gives them to the build step: the install runs in it, or a
+  # first build copies the libraries before they are there
   BUILD_COMMAND make -j8
-  INSTALL_COMMAND make install
+  COMMAND make install
+  INSTALL_COMMAND ""
   BUILD_BYPRODUCTS ${zdFfmpegByproducts})
 
 # The libraries the executables link and load at run time
