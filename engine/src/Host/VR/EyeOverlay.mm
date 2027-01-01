@@ -288,11 +288,21 @@ void EyeOverlay::draw(Render::CommandBufferHandle commands, Render::TextureHandl
         uniforms.place = frame.panelPlace;
         uniforms.from[0] = frame.panelWidth * 0.5f;
         uniforms.from[1] = frame.panelHeight * 0.5f;
+        std::memcpy(uniforms.to, frame.part, sizeof(frame.part));
         set();
         [encoder setRenderPipelineState:own.panel];
         [encoder setDepthStencilState:own.always];
         [encoder setFragmentTexture:(__bridge id<MTLTexture>)frame.panel.native atIndex:0];
         quad();
+        if (frame.partShown) {
+            uniforms.place = frame.partPlace;
+            uniforms.from[0] = frame.partWidth * 0.5f;
+            uniforms.from[1] = frame.partHeight * 0.5f;
+            uniforms.from[2] = 3;
+            set();
+            quad();
+            uniforms.from[2] = 0;
+        }
     }
 
     // The depth first: only the nearest surface shows through itself

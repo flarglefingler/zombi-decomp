@@ -25,6 +25,7 @@
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 // PlayerInteraction (source): the classes of PlayerInteraction.h in the order of the header: the interaction 0x34
 // (with 0x35 and the corpse extraction 0x56), the backpack's search, the scanner and the scripted player action.
@@ -719,7 +720,12 @@ std::unique_ptr<Behaviour> behaviourBackpackMake() { return std::make_unique<Beh
 
 void BehaviourBackpack::enter(bool) {
     // 0x100F6CC0
-    actor_->lowerWeapon(1.0f);  // 0x100E5A40(1)
+    f32 lowering = 1.0f;
+#ifdef ZD_VR
+    onPad_ = actor_->padInHand();
+    if (onPad_) lowering = -1.0f;
+#endif
+    actor_->lowerWeapon(lowering);  // 0x100E5A40(1)
     bag_ = nullptr;
     bagLink_ = -1;
     state_ = kStateWaitLowered;
@@ -739,6 +745,15 @@ i32 BehaviourBackpack::update(f32, bool abort) {
     PlayableActor& actor = *actor_;
     HumanPuppet* puppet = actor.puppet();  // +0xBC
     CAM_PlayableActorCamera* camera = actor.camera();  // +0xBC4
+
+#ifdef ZD_VR
+    if (onPad_) {
+        if (result == kAborted) return result;
+        if (!drc->inventoryShown()) return kDone;
+        if (!actor.padInHand()) drc->closeAsk();
+        return kRunning;
+    }
+#endif
 
     switch (state_) {
         case kStateWaitLowered:
@@ -862,6 +877,9 @@ void BehaviourBackpack::exit(bool aborted) {
         if (DRCManager* drc = DRCManager::instance()) drc->closeAsk();  // 0x102ACC00
 
     actor.raiseWeapon(true);  // 0x100E5870(1)
+#ifdef ZD_VR
+    if (onPad_) return;
+#endif
     if (CAM_PlayableActorCamera* camera = actor.camera()) camera->firstPersonRequest(true);  // 0x101935F0(1)
 
     // Not aborted: the actor's puppet's kind 0 (vt+0x94(0): still the third person's, which the
@@ -888,8 +906,10 @@ void BehaviourScanner::modelUnlink() {
 #ifdef ZD_VR
     // In the player's own hand it is linked to nothing
     if (actor_ && actor_->scannerInHand())
-        if (const APPAim* application = scanner())
+        if (APPAim* application = scanner()) {
+            application->heldSet(false);
             if (OBJ* model = application->scannerObject()) model->controlRenderSet(false);
+        }
 #endif
 
     // (+0xC, its puppet's object +0x10 resolved and that object's puppet, 0x10140E70)
@@ -933,11 +953,17 @@ void BehaviourScanner::enter(bool resumed) {
     link_ = -1;
     linked_ = nullptr;
     PlayableActor& actor = *actor_;
-    actor.lowerWeapon(1.0f);  // 0x100E5A40(1)
-    actor.scannerRaisedSet(true);  // +0xCAE
+    f32 lowering = 1.0f;
 #ifdef ZD_VR
+    // In the player's own hand it is up at once: no arms put the weapon away
     actor.scannerInHandSet(g_io_Interface->hands().tracked);
+    if (actor.scannerInHand()) {
+        lowering = -1.0f;
+        if (Weapon_Entity* weapon = actor.weaponInHand()) weapon->swapOutSound();
+    }
 #endif
+    actor.lowerWeapon(lowering);  // 0x100E5A40(1)
+    actor.scannerRaisedSet(true);  // +0xCAE
 
     if (HumanPuppet* puppet = actor.puppet())
         if (Puppet* firstPerson = puppet->puppetOfKind(1))
@@ -1064,9 +1090,12 @@ void BehaviourScanner::updateRaised(PlayableActor& actor, HumanPuppet* puppet, b
 #ifdef ZD_VR
     // In the player's own hand (APPAim::hold): the body and the look stay the player's
     if (actor.scannerInHand()) {
-        const APPAim* application = scanner();
-        if (OBJ* model = application && application->shown() ? application->scannerObject() : nullptr)
+        APPAim* application = scanner();
+        if (OBJ* model = application && application->shown() ? application->scannerObject() : nullptr) {
             model->controlRenderSet(true);
+            application->heldSet(true);
+        }
+
         if ((!actor.scannerRaised() || !keyHeld(actor)) && cameraSettled) {
             timer_ = 0.0f;
             state_ = kStateReleased;

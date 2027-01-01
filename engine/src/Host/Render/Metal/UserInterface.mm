@@ -660,7 +660,7 @@ void FirePass::flush() {
 // debug overlays, into its output, as the exe draws its HUD players after 0x4B8BE0's post chain
 // and the cinematic bars (0x47FD00 -> 0x4C1050 -> 0x62A6D0)
 void Renderer::Impl::encodeFire(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 targetWidth,
-                                u32 targetHeight, const std::vector<FireRecording>& players, const f32 rect[4],
+                                u32 targetHeight, std::span<const FireRecording> players, const f32 rect[4],
                                 const f32* clip, const EdgeMargins* margins) {
     FirePass& fire = fireDevice();
     for (const FireRecording& player : players)

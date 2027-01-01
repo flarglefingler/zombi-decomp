@@ -67,6 +67,7 @@
 #include <future>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -1253,7 +1254,7 @@ struct Renderer::Impl {
 
     // The players over the frame in a view's rectangle of the window (x, y, width, height)
     void encodeFire(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 width, u32 height,
-                    const std::vector<FireRecording>& players, const f32 rect[4], const f32* clip = nullptr,
+                    std::span<const FireRecording> players, const f32 rect[4], const f32* clip = nullptr,
                     const EdgeMargins* margins = nullptr);
     id<MTLRenderPipelineState> strPipeline;
 
@@ -1642,9 +1643,18 @@ struct Renderer::Impl {
     static constexpr int kHandTargets = 40;
     id<MTLTexture> handTargets[kHandTargets];
     u32 handTargetSizes[4] = {};
+    void encodePadTab(id<MTLCommandBuffer> commandBuffer, const Platform::FrameTarget& target,
+                      const Display::HandScreen& screen, std::span<const FireRecording> word);
+    void encodePadScreen(const Display& display, const Platform::FrameTarget& target, FrameStats& stats);
     id<MTLRenderPipelineState> handScreenPass;
+    id<MTLRenderPipelineState> mapScreenPass;
+    id<MTLRenderPipelineState> padSheetPass;
+    id<MTLRenderPipelineState> padTabPass;
     id<MTLRenderPipelineState> scopeScreenPass;
     id<MTLTexture> scopeTarget;  // the scope's view after the post chain, before the display's gamma
+    id<MTLTexture> mapTarget;  // the minimap's, for the pad
+    id<MTLTexture> padMap;  // and the pad's screen with it
+    id<MTLTexture> padMenu;  // or with the backpack
     bool viewWithoutPost = false;  // encodeView ends with the tone mapping, in sceneRT
     bool eyeView = false;  // encodeView draws for an eye
     id<MTLRenderPipelineState> eyeResolvePass;
@@ -1668,6 +1678,8 @@ struct Renderer::Impl {
 
     // A display entry with its own view (Renderer::Display::scene): its view with its masks and render
     // parameters at the window's size into displayTarget, then drawn into its rectangle of `output`
+    void encodeLaterView(id<MTLCommandBuffer> commandBuffer, const Display& display, const Camera& camera,
+                         id<MTLTexture> target, u32 width, u32 height, FrameStats& stats);
     void encodeDisplayView(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output,
                            const Renderer::Display& display, u32 width, u32 height, FrameStats& stats);
 

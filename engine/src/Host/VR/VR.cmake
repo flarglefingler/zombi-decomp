@@ -23,7 +23,7 @@ endif()
 
 set(ZD_VR_DIR ${CMAKE_CURRENT_LIST_DIR})
 add_library(zd_vr STATIC ${ZD_VR_DIR}/Headset.cpp ${ZD_VR_DIR}/EyeCamera.cpp ${ZD_VR_DIR}/EyeResolution.cpp
-  ${ZD_VR_DIR}/HeadAim.cpp ${ZD_VR_DIR}/RestingHeight.cpp ${ZD_VR_DIR}/Shove.cpp ${ZD_VR_DIR}/Swing.cpp ${ZD_VR_DIR}/Toss.cpp
+  ${ZD_VR_DIR}/HeadAim.cpp ${ZD_VR_DIR}/RestingHeight.cpp ${ZD_VR_DIR}/Shove.cpp ${ZD_VR_DIR}/SpeedCheck.cpp ${ZD_VR_DIR}/Swing.cpp ${ZD_VR_DIR}/Toss.cpp
   ${ZD_VR_DIR}/RecentreTwist.cpp ${ZD_VR_DIR}/Controllers.cpp)
 target_include_directories(zd_vr PRIVATE ${CMAKE_SOURCE_DIR}/src/Host)
 target_link_libraries(zd_vr PRIVATE zd_engine zd_render zd_platform openxr_loader SDL3::SDL3-static)

@@ -27,6 +27,7 @@
 #include "VR/RecentreTwist.h"
 #include "VR/RestingHeight.h"
 #include "VR/Shove.h"
+#include "VR/SpeedCheck.h"
 #include "VR/Swing.h"
 #include "VR/Toss.h"
 
@@ -34,6 +35,9 @@ namespace Host::VR {
 namespace {
 
 constexpr int kEyes = 2;
+// A pose read for one frame's eyes is in the game's next update, whose picture is drawn in the frame after that one
+constexpr f32 kFramesToEyes = 2;
+constexpr f32 kLongestToEyes = 0.05f;  // seconds, whatever the runtime calls a frame
 constexpr f32 kPreviewEyeOffset = 0.032f;  // metres from the head's centre: half of a usual 64 mm
 constexpr f32 kPreviewTanOuter = 1.1f;     // the preview's field of view, off-centre as a headset's is
 constexpr f32 kPreviewTanInner = 0.9f;
@@ -47,11 +51,16 @@ constexpr f32 kLongestFrame = 0.1f;  // seconds
 constexpr u32 kHudWidth = 1600, kHudHeight = 900;  // the HUD's image, 16:9 as the game's 2D layers are
 constexpr f32 kHudDistance = 2.0f;               // metres ahead of the eyes, which it goes with
 constexpr f32 kHudPanelWidth = 2.3f;             // 60 degrees wide: the game's 91 would put its corners out of sight
-constexpr f32 kScreenDistance = 2.5f;            // the screen of the menus and the videos, which stands still
+// The HUD's ammunition and torch gauges (mc_ammo, mc_battery) in it: their corner and their size; how wide they are by the
+// hand, and where from its grip in the head's axes, in metres
+constexpr f32 kGauges[4] = {1000 / 1280.0f, 5 / 720.0f, 280 / 1280.0f, 125 / 720.0f};
+constexpr f32 kGaugesWidth = 0.19f;
+constexpr Gear::Vec3 kGaugesFromHand{0.115f, 0.06f, 0.0f};
+constexpr f32 kScreenDistance = 2.5f;  // the screen of the menus and the videos, which stands still
 constexpr f32 kScreenWidth = 3.2f;
-constexpr f32 kLaserLength = 12.0f;               // in play; in a menu it ends on the panel
-constexpr f32 kMenuLaserLength = 3.0f;           // beside the panel
-constexpr u8 kTriggerClick = 128;                // the trigger as the mouse's button
+constexpr f32 kLaserLength = 12.0f;  // in play; in a menu it ends on the panel
+constexpr f32 kMenuLaserLength = 3.0f;  // beside the panel
+constexpr u8 kTriggerClick = 128;  // the trigger as the mouse's button
 constexpr f32 kSmallestScale = 0.25f;
 constexpr auto kRetryAfter = std::chrono::seconds(3);  // between two looks for a headset
 constexpr auto kReportEvery = std::chrono::seconds(5);
@@ -183,7 +192,7 @@ struct Headset::Impl {
     Pose stillPose;
     bool stillSet = false;  // placed where the head looked when it came
     HeadsetGraphics graphics;
-    EyeImage hudImage;   // the 2D layers
+    EyeImage hudImage;  // the 2D layers
     EyeImage handImage;  // the scanner's screen
     bool handImageDrawn = false;
     EyeImage flatImage;  // the window's frame, for the screen and the window
@@ -202,7 +211,7 @@ struct Headset::Impl {
     bool hadPlayer = false;  // the game thread's
     std::atomic<bool> recentre{
         false};  // asked for, or a player or the menu's camera came: ahead is where the head looks
-    RecentreTwist recentreTwist;         // the game thread's
+    RecentreTwist recentreTwist;  // the game thread's
     std::mutex inputMutex;
     HeadLook head;
     ControllerState controls;
@@ -213,19 +222,22 @@ struct Headset::Impl {
         EyePose eyes[kEyes];
         HeadOrigin origin;
         ViewHeading heading;
+        f32 period = 0;  // seconds between two frames of the headset
     } handView;  // the hands as the last eyes saw them
     ::io::HandState handState;  // the game's, under inputMutex
-    bool control = false;       // the player moves freely, the same
+    bool control = false;  // the player moves freely, the same
     struct Pointer {
         bool on = false;
-        f32 x = 0, y = 0;            // 0 to 1 across the panel's image, y down
+        f32 x = 0, y = 0;  // 0 to 1 across the panel's image, y down
         u32 width = 0, height = 0;  // the image's
-    } pointer;                       // where the right controller points in a menu
+    } pointer;  // where the right controller points in a menu
     f32 menuPointerX = 0, menuPointerY = 0;  // where the game last heard it move to (the game thread's)
+    f32 fingerX = 0, fingerY = 0;  // and the finger on the pad, the same
     std::atomic<f32> aimError{0};  // the game thread's, for the report
 
     HeadAim aim;  // the game thread's
     Shove shove;  // the game thread's
+    SpeedCheck speedCheck;  // the game thread's, as the gestures
     Swing swing;
     Toss toss;  // the game thread's
     EyeImage previewImages[kEyes];
@@ -237,8 +249,8 @@ struct Headset::Impl {
 
     EyeResolution resolution;
     const f32 scaleFixed = fixedScale();
-    f32 scale = 1;                   // the 3D view's, in an eye's image
-    f32 period = 0;                  // seconds between two of the headset's frames
+    f32 scale = 1;  // the 3D view's, in an eye's image
+    f32 period = 0;  // seconds between two of the headset's frames
 
     bool ok(XrResult result, const char* what) { return succeeded(instance, result, what); }
 
@@ -505,6 +517,18 @@ struct Headset::Impl {
             frame.controllers[hand] = {true, place(pose)};
         }
 
+        // The ammunition's and the torch's gauges, out of the panel, over the hand that has the weapon and toward the head
+        if (!still && state.arms) {
+            std::ranges::copy(kGauges, frame.part);
+            frame.partShown = held.valid[HandPoses::kRight] && !state.points && !state.padMenu &&
+                              state.use != ::io::HandUse::Scanning;
+            frame.partWidth = kGaugesWidth;
+            frame.partHeight = kGaugesWidth * heightOverWidth * kGauges[3] / kGauges[2];
+            Pose pose = headPose;
+            pose.position = held.grip[HandPoses::kRight].position + turned(headPose, kGaugesFromHand);
+            frame.partPlace = place(pose);
+        }
+
         Pointer found;
         if (held.valid[HandPoses::kRight] &&
             (still || state.use == ::io::HandUse::Free || state.use == ::io::HandUse::Pointing)) {
@@ -525,7 +549,7 @@ struct Headset::Impl {
                 if (found.on) length = distance;
             }
 
-            frame.laser = still || !state.scope;  // the scope has its own mark
+            frame.laser = still || !(state.scope || state.points || state.padMenu);  // the scope has its own mark
             frame.laserFrom = from;
             frame.laserTo = from + along * length;
         }
@@ -551,7 +575,7 @@ struct Headset::Impl {
 
     void publishHead(const EyePose (&poses)[kEyes], const HandPoses& held) {
         const std::lock_guard<std::mutex> lock(inputMutex);
-        handView = {true, held, {poses[0], poses[1]}, origin, drawnHeading};
+        handView = {true, held, {poses[0], poses[1]}, origin, drawnHeading, period};
         head.valid = true;
         headAngles(poses[0], poses[1], origin, head.yaw, head.pitch);
     }
@@ -803,7 +827,7 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
         head = impl_->head;
         controls = impl_->controls;
         impl_->handState = game.hands;
-        impl_->control = game.looks;
+        impl_->control = game.looks || game.hands.padMenu;
     }
 
     impl_->menu = game.menu;
@@ -811,13 +835,32 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
     impl_->hadPlayer = game.player;
     // The headset is the game's display: it does not pause when the Mac's window is not the active one
     input.windowActive = true;
+    if (hand.valid) impl_->speedCheck.update(hand.hands);
     const Pose headPose = headOf(hand.eyes);
     if (hand.valid && impl_->recentreTwist.update(hand.hands, headPose, dt)) {
         LOG_INFO("vr: both hands twisted: recentred");
         impl_->recentre = true;
     }
 
-    if (controls.pad.connected) input.pads[0] = impl_->padMap.pad(controls, game.menu);
+    if (controls.pad.connected)
+        input.pads[0] = impl_->padMap.pad(controls, game.menu || game.hands.padMenu, game.hands.padEdge);
+
+    // The pad's screen in the left hand is a touch screen: the finger on it is the mouse with its button down
+    if (game.hands.padMenu) {
+        input.pads[0].rightTrigger = 0;
+        if (game.hands.points) {
+            constexpr f32 kWidth = 1280, kHeight = 720;  // any window's of the movies' shape
+            input.pointerX = game.hands.touchX;
+            input.pointerY = game.hands.touchY;
+            input.mouseX += (game.hands.touchX - impl_->fingerX) * kWidth;
+            input.mouseY += (game.hands.touchY - impl_->fingerY) * kHeight;
+            impl_->fingerX = game.hands.touchX;
+            impl_->fingerY = game.hands.touchY;
+        }
+
+        if (game.hands.touches) input.mouseButtons |= 1;
+    }
+
 
     // In a menu the right controller is the mouse: its trigger clicks where it points
     if (game.menu && pointer.on) {
@@ -836,28 +879,33 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
         }
     }
 
-    const f32 turnStick =
-        !game.menu && std::fabs(controls.rightX) > std::fabs(controls.rightY) ? controls.rightX : 0.0f;
+    const f32 turnStick = !game.menu && !game.hands.padMenu && std::fabs(controls.rightX) > std::fabs(controls.rightY)
+                              ? controls.rightX
+                              : 0.0f;
     const MouseMove move = impl_->aim.update(head, game, turnStick, dt);
     input.mouseX += move.x;
     input.mouseY += move.y;
     // The hands for the gamecode, turned with the view as the next eyes will be
     input.hands = {};
     input.hands.eyes = true;
-    input.hands.control = game.looks;
-    // Two hands swinging or aiming one thing go ahead together too
-    const bool shoved = impl_->shove.update(hand.hands, headPose, dt) && !game.hands.both;
+    input.hands.control = game.looks || game.hands.padMenu;
+    // Two hands swinging or aiming one thing go ahead together too, and one with the pad shoves nothing
+    const bool shoved =
+        impl_->shove.update(hand.hands, headPose, dt) && !game.hands.both && game.hands.pad != ::io::HandPad::Held;
     impl_->swing.update(hand.hands, headPose);
     const bool tossed = impl_->toss.update(hand.hands, headPose);
     if (hand.valid && !game.cinematic && hand.hands.valid[HandPoses::kRight]) {
         const ViewHeading heading = impl_->aim.heading();
         turnAroundHead(hand.origin, hand.eyes[0], hand.eyes[1], heading.yaw - hand.heading.yaw);
         const auto place = [&](const Pose& pose) { return placeInGame({}, heading, pose, hand.origin); };
+        // What the game puts in them is seen some frames after they were read
+        const HandPoses seen = hand.hands.after(std::clamp(kFramesToEyes * hand.period, 0.0f, kLongestToEyes));
         input.hands.tracked = true;
-        input.hands.aim = place(hand.hands.aim[HandPoses::kRight]);
-        input.hands.grip = place(hand.hands.grip[HandPoses::kRight]);
+        input.hands.aim = place(seen.aim[HandPoses::kRight]);
+        input.hands.grip = place(seen.grip[HandPoses::kRight]);
         input.hands.leftTracked = hand.hands.valid[HandPoses::kLeft];
-        input.hands.leftGrip = place(hand.hands.grip[HandPoses::kLeft]);
+        input.hands.leftGrip = place(seen.grip[HandPoses::kLeft]);
+        input.hands.leftAim = place(seen.aim[HandPoses::kLeft]);
         input.hands.leftHolds = controls.leftGrip;
         input.hands.head = place(headPose);
         input.hands.shove = shoved && !game.menu;

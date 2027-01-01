@@ -23,6 +23,7 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayerController/PlayerController.h"
+#include "Abi/Input.h"
 #include "Rabbids/Audio/SoundPlayers.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Reflection/Reflection.h"
@@ -376,6 +377,8 @@ public:
     bool handThrows() const { return Gear::dot(handThrow_, handThrow_) > 0; }
 
     // Whether the scanner is raised in that hand: asked when it is raised (behaviour 0x47), kept until the next time
+    bool padInHand() const { return handPad_; }  // the left one, as the map
+    void handPadMenuStart();  // an application of the GamePad's comes on: on the pad, when it is in the hand
     bool scannerInHand() const { return scannerInHand_; }
     void scannerInHandSet(bool on) { scannerInHand_ = on; }
 #endif
@@ -957,6 +960,9 @@ private:
     void hudUpdate(f32 dt);  // 0x100E4220: the health bar, the battery gauge, the ammunition's
     void batteryDisplay();  // 0x100E2AB0: displayBatteryEvent with the torch's state, the gauge up for 8 s
     void ammoUpdate();  // 0x100E20C0: the ammunition gauge of the weapon in use
+#ifdef ZD_VR
+    void handAmmo(bool held);  // the gauge by the hand that has the weapon, for as long as it has it
+#endif
     void ammoDisplay();  // 0x100E2860: displayAmmoEvent for the weapon in use
     void hudDeath();  // 0x100DD790's HUD part
     bool gamePlayerAlive() const;  // 0x1019A350 on +0x328: its actor (+0x44) alive
@@ -1098,16 +1104,26 @@ private:
     struct HandsHeld;  // the two hands of the frame
     void handArmsShow(bool hidden, bool level);
     void handWeaponLeave();
-    void handScannerHold(APPAim& scanner, HandsHeld& hands);
+    void handScannerHold(APPAim& scanner, HandsHeld& hands, f32 dt);
     void handWeaponHold(Weapon_Entity& weapon, HandsHeld& hands, f32 dt);
     bool handScope(Weapon_Entity& weapon, const Gear::Mat4& place, Gear::Vec3 head);
-    Gear::Mat4 handGunPlace(Weapon_Entity& weapon, const WeaponHold& hold, const HandsHeld& hands);
+    Gear::Mat4 handGunPlace(Weapon_Entity& weapon, const WeaponHold& hold, HandsHeld& hands);
     void handSwing(Weapon_Entity& weapon, const Gear::Mat4& place, f32 dt);
-    bool handSupport(const HandsHeld& hands, const Gear::Mat4& held, Gear::Vec3 spot);
+    bool handSupport(const HandsHeld& hands, const Gear::Mat4& held, Gear::Vec3 back, Gear::Vec3 front);
+    Gear::Vec3 handSteadied(const Gear::Mat4& place, Gear::Vec3 to, f32 apart, f32 dt);
+    void handPadUpdate(HandsHeld& hands, APPAim& application, f32 dt);  // PlayableActorPad.cpp
+    void handPadPoint(HandsHeld& hands, const Gear::Mat4& screen, f32 width, f32 height, f32 dt);
+    void handPadTab(io::HandScreen& screen, f32 dt);
+    void handPadDrop();
+    Gear::Mat4 handPadEdge(const HandsHeld& hands, f32 dt);
+    void handPadLeave();
+    void handPadFromScanner(const void* held, const APPAim* scanner);
     Gear::Mat4 handAim_;
     Gear::Vec3 handThrow_;
     bool handScoped_ = false;  // the head is behind the weapon's scope
-    Gear::Vec3 handSupportAt_;  // where the left hand took what the right one holds, in its axes
+    // In the axes of what the right hand holds: where the left one took it, the nearest place to hold it, and the
+    // steadied direction to the left hand
+    Gear::Vec3 handSupportAt_, handSupportSpot_, handSupportTo_;
     const void* handHeld_ = nullptr;  // the weapon or the scanner in the right one, of the frame before
     bool handSupports_ = false, handClosed_ = false;
     struct HandPlace {
@@ -1118,6 +1134,36 @@ private:
     bool handWeapon_ = false, handSwinging_ = false, handArmsHidden_ = false, handArmsLevel_ = false,
          handStowed_ = false;
     bool scannerInHand_ = false;
+    io::HandState handState_;
+    bool handPoints_ = false;  // the right one is a finger at the pad's screen
+    bool handTouches_ = false;  // on it
+    Gear::Vec3 handTouch_;  // where, from its top left, 0 to 1
+    // The backpack's sheet over the pad's map, and the tab on its edge, in parts of the screen
+    struct PadTab {
+        f32 slide = 0;  // the sheet's lower edge
+        f32 out = 1;  // how much of the tab has come out of that edge
+        f32 from = 0, moved = 0;  // the finger over the edge, and how far it has pulled it
+        f32 asked = 0;  // the seconds left for the game to open it
+        bool back = false;  // the tab that closes it, inside the edge
+        bool wanted = false, open = false;  // the backpack, by the player and by the game
+        bool pulled = false, touched = false, spent = false;  // the finger: on it, on the screen before, done with it
+
+        f32 middle() const {
+            const f32 past = (out - 0.5f) * io::kPadTabHeight;
+            return back ? slide - past : slide + past;
+        }
+    };
+    PadTab handTab_;
+    bool handGun_ = false;  // a weapon was in it in the frame before
+    bool handPad_ = false;  // the pad is in the left hand
+    bool handPadShown_ = false;  // or on the hip
+    // The pad's free edge from where the right hand alone, and the left hand alone, would have it: what one hand takes over
+    // from the other stays where it was
+    Gear::Mat4 handRightLean_, handLeftLean_;
+    bool handPadJoins_ = false;  // the scanner has just come up from the pad in the left hand
+    bool handScans_ = false;  // the scanner was in the right one, in the frame before
+    bool handBodySet_ = false;
+    f32 handBody_ = 0;  // the heading of the hips, in radians
 #endif
     void reloadRequestUpdate(f32 dt);  // 0x100E6DF0's reload part
 

@@ -1112,8 +1112,13 @@ private:
 
                 if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
 #ifdef ZD_VR
+                if (headset_ && playing_ && play_.player->handState().pad != ::io::HandPad::None) {
+                    padScreenSet();
+                    break;
+                }
+
                 if (headset_ && playing_ && (scannerInHand() || play_.player->handState().scope)) {
-                    handScreenSet();
+                    handScreenSet(pcPlayerDisplays(*play_.player));
                     break;
                 }
 #endif
@@ -1271,13 +1276,13 @@ private:
     bool headsetScene_ = false;  // the frame handed over has a 3D view to show in it
     Host::VR::ViewHeading headsetHeading_;  // and its heading
 
+    static constexpr u32 kGamePadPlayer = 4;  // FIRe's: HUD.feu
+
     bool scannerInHand() const { return playing_ && play_.player->handState().use == ::io::HandUse::Scanning; }
 
     // The camera's view of the scanner or the scope in the hand on its own screen, and with it the scanner's movie (FIRe's
     // player 4, the GamePad's)
-    void handScreenSet() {
-        constexpr u32 kGamePadPlayer = 4;
-        std::vector<Host::Render::Renderer::Display> displays = pcPlayerDisplays(*play_.player);
+    void handScreenSet(std::vector<Host::Render::Renderer::Display> displays) {
         std::vector<LyN::FIRe::Player*> window = pcPlayerFire(*play_.player);
         const auto movie = std::find(window.begin(), window.end(), play_.player->firePlayer(kGamePadPlayer));
         const ::io::HandScreen& shown = play_.player->handScreen();
@@ -1293,10 +1298,69 @@ private:
         screen.handScreen->round = !scannerInHand();
         if (scannerInHand() && movie != window.end()) {
             screen.fire = {*movie};
+            screen.handScreen->clipPlayer = *movie;
             screen.handScreen->clip = "mc_scanner";
         }
 
         displays.push_back(std::move(screen));
+        if (!hud_) renderer_.setFire(std::move(window));
+        renderer_.setDisplays(std::move(displays));
+    }
+
+    // The minimap off the window's 2D layers while the player has the pad: on its screen when it is in the hand, and the
+    // health bar with it
+    void padScreenSet() {
+        constexpr u32 kMinimapView = 1;
+        constexpr f32 kMovieAspect = 854.0f / 480.0f;
+        std::vector<Host::Render::Renderer::Display> displays = pcPlayerDisplays(*play_.player);
+        Host::Render::Renderer::Display screen;
+        const auto minimap = std::ranges::find_if(displays, [](const Host::Render::Renderer::Display& display) {
+            return display.strViewport == kMinimapView && display.scene;
+        });
+        const ::io::HandState& state = play_.player->handState();
+        if (state.padMenu) {
+            // The backpack and the other applications: every entry over the window's own is the GamePad's
+            for (Host::Render::Renderer::Display& display : displays) {
+                std::vector<LyN::FIRe::Player*> movies = std::move(screen.fire);
+                movies.insert(movies.end(), display.fire.begin(), display.fire.end());
+                if (display.scene) screen = display;
+                screen.fire = std::move(movies);
+            }
+
+            displays.clear();
+        } else if (minimap != displays.end()) {
+            screen = std::move(*minimap);
+            displays.erase(minimap);
+        }
+
+        if (!state.padMenu) std::ranges::copy(std::array{0.0f, 0.0f, 1.0f, 1.0f}, screen.rect);
+        if (state.scope) {
+            handScreenSet(std::move(displays));
+            return;
+        }
+
+        std::vector<LyN::FIRe::Player*> window = pcPlayerFire(*play_.player);
+        if (state.pad == ::io::HandPad::Held) {
+            const ::io::HandScreen& shown = play_.player->handScreen();
+            screen.handScreen = {shown.screen, shown.width, shown.height};
+            screen.handScreen->map = true;
+            screen.handScreen->slide = shown.slide;
+            screen.handScreen->tab = shown.tab;
+            screen.handScreen->tabBack = shown.tabBack;
+            screen.handScreen->tabPlayer = play_.player->firePlayer(kGamePadPlayer);
+            if (!screen.handScreen->tabPlayer) screen.handScreen->tab.reset();
+            screen.handScreen->menu = state.padMenu;
+            if (!state.padMenu) screen.camera.aspect = kMovieAspect;
+            const auto hud = std::find(window.begin(), window.end(), play_.player->firePlayer(kGamePadPlayer));
+            if (!state.padMenu && hud != window.end()) {
+                screen.fire.push_back(*hud);
+                screen.handScreen->clipPlayer = *hud;
+                screen.handScreen->clip = "mc_healthBar";
+            }
+
+            displays.push_back(std::move(screen));
+        }
+
         if (!hud_) renderer_.setFire(std::move(window));
         renderer_.setDisplays(std::move(displays));
     }
@@ -1317,9 +1381,11 @@ private:
             const auto state = play_.player->state();
             look.pitch = state.pitch;
             look.hands = play_.player->handState();
-            look.menu = !cursorHeld_;  // the gamecode centres the cursor in play and frees it for a menu
+            // On the pad in the hand it is no menu of the window's
+            look.menu =
+                !cursorHeld_ && !look.hands.padMenu;  // the gamecode centres the cursor in play and frees it for a menu
             look.cinematic = state.cinematicLocksInputs || state.thirdPerson;
-            look.looks = !look.menu && !look.cinematic && state.behaviour != kLeafLadder &&
+            look.looks = !look.menu && !look.cinematic && !look.hands.padMenu && state.behaviour != kLeafLadder &&
                          state.behaviour != kLeafLocked && state.behaviour != kLeafForcedMove;
         }
 

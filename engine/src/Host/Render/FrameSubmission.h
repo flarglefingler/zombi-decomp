@@ -93,13 +93,21 @@ struct Display {
     LyN::K3D::RenderParamsManager::View params;
 
 #ifdef ZD_VR
-    // The screen of the scanner or the scope in the player's hand (docs/after-finishing/vr.md), which this entry's view and players are
+    // The screen of the scanner, the scope or the pad in the player's hand (docs/after-finishing/vr.md), which this entry's view and players are
     // drawn on in place of a rectangle of the window: at its middle, the axes right, ahead and up, in metres
     struct HandScreen {
         Gear::Mat4 place;
         f32 width = 0, height = 0;
-        bool round = false;  // a scope's, with its lines and its mark; else the scanner's
-        std::string clip;  // of its player's root, drawn here alone; the window's 2D layers have the others
+        bool round = false;  // a scope's, with its lines and its mark
+        bool map = false;  // the pad's: this entry's view as the minimap's, on the pad's own ground
+        bool menu = false;  // or the backpack and the other applications, as wide as io::kPadMenuAcross
+        f32 slide = 0;  // how far down those are over the map, 0 to 1, with the tab's middle and which one it is
+        std::optional<f32> tab;
+        bool tabBack = false;
+        LyN::FIRe::Player* tabPlayer = nullptr;  // whose font its word is in: the last of the recordings
+        // Of its players this one's root has one clip drawn here alone; the window's 2D layers have the others
+        LyN::FIRe::Player* clipPlayer = nullptr;
+        std::string clip;
     };
     std::optional<HandScreen> handScreen;
 #endif

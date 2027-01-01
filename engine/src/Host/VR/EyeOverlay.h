@@ -14,6 +14,11 @@ struct OverlayFrame {
     Render::TextureHandle panel;  // premultiplied colours, null for none; it stands across the `ahead` axis
     Gear::Mat4 panelPlace;
     f32 panelWidth = 0, panelHeight = 0;
+    // A part of the panel's image, its corner and its size in it, which stands by itself; none without a size
+    f32 part[4] = {0, 0, 0, 0};
+    bool partShown = false;
+    Gear::Mat4 partPlace;
+    f32 partWidth = 0, partHeight = 0;
     Render::TextureHandle screen;  // opaque, the one in the hand; null for none
     bool screenRound = false;      // a scope's: a disc
     Gear::Mat4 screenPlace;

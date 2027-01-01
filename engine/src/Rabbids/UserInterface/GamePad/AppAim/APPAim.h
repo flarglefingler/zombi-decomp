@@ -5,6 +5,7 @@
 #include <vector>
 #include <memory>
 
+#include "Abi/Input.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 #include "Rabbids/Audio/SoundPlayers.h"
@@ -107,9 +108,17 @@ public:
     // The scanner in the player's own hand (AppAimHand.cpp): out, and put where the hand is, once a frame. `aim` is where
     // the hand points, `grip` its fist
     bool shown() const;  // it may be shown in the hand
-    bool held() const;   // its model is, and its screen with it
+    bool held() const;   // it is up, and its screen with it
+    void heldSet(bool on) { held_ = on; }  // the behaviour's, once the weapon is down
     void hold(const Gear::Mat4& aim, Gear::Vec3 grip);
     static f32 handSpan();  // between the two edges' fists
+
+    // The pad alone, not scanning: its middle for a left hand on its left edge, its model put there (`pad` has the axes of
+    // who looks at its screen: right, ahead, up), and its screen
+    static Gear::Vec3 padMiddle(const Gear::Mat4& pad, Gear::Vec3 leftGrip);
+    void padPlace(const Gear::Mat4& pad);
+    static constexpr f32 kPadMargin = io::kPadMargin;
+    static io::HandScreen padScreen(const Gear::Mat4& pad);
 #endif
 
     // 0x101DB2D0: the door hacking device (+0x196) on a code lock (types 0x12, 0x16) or its scan (+0x3D0)
@@ -178,6 +187,7 @@ private:
     bool inHand() const;
 #ifdef ZD_VR
     f32 handFocal() const;
+    bool held_ = false;
 #endif
 
     // --- The view (Rabbids/UserInterface/GamePad/AppAim/APPAim.cpp), the sniper's and the scanner's ---
@@ -273,7 +283,7 @@ private:
     std::string messageCode(const ScannerPickable& pickable);
     std::string messageCode_;
 
-    i32 currentType_ = 0;             // +0xD8: 1 sniper, 2 binocular, 3 scanner
+    i32 currentType_ = 0;  // +0xD8: 1 sniper, 2 binocular, 3 scanner
 
     // 0x101D8090 (the activation's, the opening's and each shown frame's; the sniper's, and the
     // scanner's while its time on is 0, +0x3A0): the actor's views without view 0 (vt+0xA0(its
@@ -289,18 +299,18 @@ private:
     i32 zoomMax_ = 0;  // +0x11C: a power of two
     f32 modelOffsetMin_ = 0;  // +0x118
     f32 modelOffsetMax_ = 0;  // +0x120
-    u32 m_Model_IronSight = 0;           // +0x124: m_Model_IronSight
-    OBJ* ironSight_ = nullptr;    // the referenced kit object, 0x101D6100 / 0x101D74B0
-    f32 zoom_ = 1;                   // +0x27C: the zoom, the camera's +0x34 (0x101D7A80)
-    f32 openingZoom_ = 1;            // +0x2B8 (1 from the constructor 0x101D4900): the camera's +0x34 at the opening
+    u32 m_Model_IronSight = 0;  // +0x124: m_Model_IronSight
+    OBJ* ironSight_ = nullptr;  // the referenced kit object, 0x101D6100 / 0x101D74B0
+    f32 zoom_ = 1;  // +0x27C: the zoom, the camera's +0x34 (0x101D7A80)
+    f32 openingZoom_ = 1;  // +0x2B8 (1 from the constructor 0x101D4900): the camera's +0x34 at the opening
 
     // The object's CAM_BaseCamera (DRC_AppSniper_Camera, 0x1001AE70), which the opening puts in its
     // game player's camera slot 1 with context 6 (0x101D6CF0) and the close takes out (0x101D74B0)
     CAM_BaseCamera* camera_ = nullptr;
-    bool zoomAtMin_ = true;           // +0x55C bit 0; wheel actions 0x104 / 0x105
+    bool zoomAtMin_ = true;  // +0x55C bit 0; wheel actions 0x104 / 0x105
     bool scopeOpened_ = false;
-    bool scopeShown_ = false;        // +0x26C / +0x26D
-    bool thirdDepth_ = false;        // +0x1E0: the third-person puppet's depth range set (0x101D8090)
+    bool scopeShown_ = false;  // +0x26C / +0x26D
+    bool thirdDepth_ = false;  // +0x1E0: the third-person puppet's depth range set (0x101D8090)
     std::unique_ptr<HudElement> zoom2Hud_;  // +0x3DC: dps_sniper_x2 on FIRe player 4
     std::unique_ptr<HudElement> zoom4Hud_;  // +0x3E8: dps_sniper_x4 on FIRe player 4
     struct Entry {
@@ -310,70 +320,70 @@ private:
 
     struct Matchup {
         i32 scannerPickableType = -1;  // +0
-        i32 inventoryItemType = -1;    // +4
+        i32 inventoryItemType = -1;  // +4
     };
 
-    std::vector<Entry> m_scannedEntities;     // +0x198 m_scannedEntities
-    std::vector<Entry> m_scannedItems;        // +0x1A8 m_scannedItems
-    std::vector<Matchup> m_matchupScannerInventory;   // +0x1C8 m_matchupScannerInventory
+    std::vector<Entry> m_scannedEntities;  // +0x198 m_scannedEntities
+    std::vector<Entry> m_scannedItems;  // +0x1A8 m_scannedItems
+    std::vector<Matchup> m_matchupScannerInventory;  // +0x1C8 m_matchupScannerInventory
     struct Blocker {
-        i32 type = -1;        // m_blockerType
-        i32 unblocker = -1;   // m_unblockerType
-        i32 helpRank = -1;    // m_helpOasisRank
+        i32 type = -1;  // m_blockerType
+        i32 unblocker = -1;  // m_unblockerType
+        i32 helpRank = -1;  // m_helpOasisRank
     };
 
-    std::vector<Blocker> m_scannedBlockers;   // +0x1B8 m_scannedBlockers
+    std::vector<Blocker> m_scannedBlockers;  // +0x1B8 m_scannedBlockers
 
     // The scanner's reflected fields (0x101DD630)
-    f32 m_ScannerFocal = 1;            // +0xEC m_ScannerFocal
-    f32 m_scannerDistanceHysteresis = 0;      // +0x148 m_scannerDistanceHysteresis
-    f32 m_targetValidationDistanceMin2D = 0;            // +0x14C m_targetValidationDistanceMin2D
+    f32 m_ScannerFocal = 1;  // +0xEC m_ScannerFocal
+    f32 m_scannerDistanceHysteresis = 0;  // +0x148 m_scannerDistanceHysteresis
+    f32 m_targetValidationDistanceMin2D = 0;  // +0x14C m_targetValidationDistanceMin2D
     f32 m_targetValidationDistanceMin2DHysteresis = 0;  // +0x150 m_targetValidationDistanceMin2DHysteresis
-    f32 m_targetScanDurationDefault = 0;     // +0x154 m_targetScanDurationDefault
-    f32 m_targetScanDecreaseDuration = 1;    // +0x158 m_targetScanDecreaseDuration
-    f32 m_DoorHacking_Duration = 0;     // +0x164 m_DoorHacking_Duration
-    u32 m_BlueLight_Object = 0;            // +0x168 m_BlueLight_Object
-    u32 m_scannerObject = 0;        // +0x140 m_scannerObject
-    i32 m_DRCUpgradeLevel = 0;                // +0x174 m_DRCUpgradeLevel
-    f32 m_scannerDistanceDetection = 0;       // +0x178 m_scannerDistanceDetection
-    bool m_ScannerEnabled = false;     // +0x17C m_ScannerEnabled
+    f32 m_targetScanDurationDefault = 0;  // +0x154 m_targetScanDurationDefault
+    f32 m_targetScanDecreaseDuration = 1;  // +0x158 m_targetScanDecreaseDuration
+    f32 m_DoorHacking_Duration = 0;  // +0x164 m_DoorHacking_Duration
+    u32 m_BlueLight_Object = 0;  // +0x168 m_BlueLight_Object
+    u32 m_scannerObject = 0;  // +0x140 m_scannerObject
+    i32 m_DRCUpgradeLevel = 0;  // +0x174 m_DRCUpgradeLevel
+    f32 m_scannerDistanceDetection = 0;  // +0x178 m_scannerDistanceDetection
+    bool m_ScannerEnabled = false;  // +0x17C m_ScannerEnabled
     f32 m_ScannerRange = 0;  // +0x180 m_ScannerRangeShort (+0x39C range class 0)
-    f32 rangeMedium_ = 0;    // +0x184 m_ScannerRangeMedium
-    f32 rangeHigh_ = 0;      // +0x188 m_ScannerRangeHigh
-    bool m_detectCCTV = false;         // +0x18C m_detectCCTV
-    bool m_analyseCCTV = false;        // +0x18D m_analyseCCTV
-    bool m_detectBlockers = false;     // +0x18E m_detectBlockers
-    bool m_analyseBlockers = false;    // +0x18F m_analyseBlockers
-    bool m_detectPickUpAndContainers = false;      // +0x190 m_detectPickUpAndContainers
-    bool m_analysePickUpAndContainers = false;     // +0x191 m_analysePickUpAndContainers
-    bool m_detectMessages = false;     // +0x192 m_detectMessages
-    bool m_analyseMessages = false;    // +0x193 m_analyseMessages
-    bool m_detectZombies = false;      // +0x194 m_detectZombies
-    bool m_analyseZombies = false;     // +0x195 m_analyseZombies
+    f32 rangeMedium_ = 0;  // +0x184 m_ScannerRangeMedium
+    f32 rangeHigh_ = 0;  // +0x188 m_ScannerRangeHigh
+    bool m_detectCCTV = false;  // +0x18C m_detectCCTV
+    bool m_analyseCCTV = false;  // +0x18D m_analyseCCTV
+    bool m_detectBlockers = false;  // +0x18E m_detectBlockers
+    bool m_analyseBlockers = false;  // +0x18F m_analyseBlockers
+    bool m_detectPickUpAndContainers = false;  // +0x190 m_detectPickUpAndContainers
+    bool m_analysePickUpAndContainers = false;  // +0x191 m_analysePickUpAndContainers
+    bool m_detectMessages = false;  // +0x192 m_detectMessages
+    bool m_analyseMessages = false;  // +0x193 m_analyseMessages
+    bool m_detectZombies = false;  // +0x194 m_detectZombies
+    bool m_analyseZombies = false;  // +0x195 m_analyseZombies
     bool m_DoorHackingDevice = false;  // +0x196 m_DoorHackingDevice
-    bool m_Display_CCTV_Camera_Arrow = false;   // +0x1D8 m_Display_CCTV_Camera_Arrow
+    bool m_Display_CCTV_Camera_Arrow = false;  // +0x1D8 m_Display_CCTV_Camera_Arrow
 
     // The scanner's run time
     std::vector<Target> candidates_;  // +0x31C (+0x320 count)
-    Target scanning_;                 // +0x328: being scanned
-    Target decreasing_;               // +0x330: dropped while scanned, its progress going down
-    f32 progress_ = 0;                // +0x338: the scan's time
-    f32 progressDuration_ = 0;        // +0x288: the scan's duration
+    Target scanning_;  // +0x328: being scanned
+    Target decreasing_;  // +0x330: dropped while scanned, its progress going down
+    f32 progress_ = 0;  // +0x338: the scan's time
+    f32 progressDuration_ = 0;  // +0x288: the scan's duration
     std::array<bool, 4> linesShown_{};  // +0x340..+0x343
-    bool scanningSound_ = false;      // +0x344
-    bool decreasingShown_ = false;    // +0x345
-    Target focus_;                    // +0x370 / +0x374: the focused pickable
-    Target previousFocus_;            // +0x378: last frame's
-    bool focusOver_ = false;          // +0x380: the focused one's reveal over
-    f32 revealTime_ = 0;              // +0x384: its reveal's time (0x101D8360)
-    f32 bestDistance_ = 0;            // +0x388: the focus's distance², 1e6 when none
-    f32 bestScreen_ = 0;              // +0x38C: the focus's distance from the screen's centre, 99.9 when none
-    u32 focusTested_ = 0;             // +0x390: the focus passed its test this frame
-    u32 rays_ = 0;                    // +0x394: the sight rays cast this frame
-    bool analysing_ = false;          // +0x398: the focus's type analysed at this level
-    i32 levelClass_ = 0;              // +0x39C
-    f32 scanTime_ = 0;                // +0x3A0: the time on
-    bool scannerShown_ = false;       // +0x3B9 (0x101D8640 on, 0x101D88C0 off)
+    bool scanningSound_ = false;  // +0x344
+    bool decreasingShown_ = false;  // +0x345
+    Target focus_;  // +0x370 / +0x374: the focused pickable
+    Target previousFocus_;  // +0x378: last frame's
+    bool focusOver_ = false;  // +0x380: the focused one's reveal over
+    f32 revealTime_ = 0;  // +0x384: its reveal's time (0x101D8360)
+    f32 bestDistance_ = 0;  // +0x388: the focus's distance², 1e6 when none
+    f32 bestScreen_ = 0;  // +0x38C: the focus's distance from the screen's centre, 99.9 when none
+    u32 focusTested_ = 0;  // +0x390: the focus passed its test this frame
+    u32 rays_ = 0;  // +0x394: the sight rays cast this frame
+    bool analysing_ = false;  // +0x398: the focus's type analysed at this level
+    i32 levelClass_ = 0;  // +0x39C
+    f32 scanTime_ = 0;  // +0x3A0: the time on
+    bool scannerShown_ = false;  // +0x3B9 (0x101D8640 on, 0x101D88C0 off)
 
     // +0x2A0: the minimap's application (the DRC manager's 0x102AABF0(0xB)), cached by the scan's update
     // (LAB_101DCBCC) once there is one; its floor test (0x101EBAA0) gives the tags and icons of the
@@ -381,7 +391,7 @@ private:
     MiniMap* minimap_ = nullptr;
 
     // The view (0x101D6CF0, 0x101D6100)
-    f32 m_Pad_CoefRotationFromAimView_Scanner = 0;          // +0xE0 m_Pad_CoefRotationFromAimView_Scanner
+    f32 m_Pad_CoefRotationFromAimView_Scanner = 0;  // +0xE0 m_Pad_CoefRotationFromAimView_Scanner
     f32 m_Pad_CoefRotationFromAimView_SniperInZoom2 = 0;  // +0xE4 m_Pad_CoefRotationFromAimView_SniperInZoom2
     f32 m_Pad_CoefRotationFromAimView_SniperInZoom4 = 0;  // +0xE8 m_Pad_CoefRotationFromAimView_SniperInZoom4
     f32 m_MaxVerticalAngle = 0;  // +0x134 m_MaxVerticalAngle (degrees)

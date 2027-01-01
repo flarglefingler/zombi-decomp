@@ -1,6 +1,6 @@
 # ZOMBI VR
 
-PCVR support for the [ZOMBI decompilation](https://github.com/flarglefingler/zombi-decomp): the whole campaign in a headset, with your own hands. Swing the bat and aim down real sights.
+PCVR support for the [ZOMBI decompilation](https://github.com/flarglefingler/zombi-decomp): the whole campaign in a headset, with your own hands. Swing the bat, aim down real sights, and pull the Prepper Pad off your hip to check the map.
 
 This is experimental. It's built around Quest Touch controllers and has mostly been played on a Quest 2 connected to a Mac. Windows has had far less testing, and Linux VR hasn't been tried.
 
@@ -57,6 +57,12 @@ VR keeps its own saves and settings when started this way.
 - Swing your right hand to swing the bat, or make a throwing motion for grenades, molotovs and flares.
 - Push both hands forward to shove.
 - Turn both controllers over, backs of the hands together, to recenter and reset your height.
+
+**Prepper Pad** (once you have it in the game)
+
+- Hold the left grip at your left hip to grab it. Let go to put it back.
+- Hold the right grip on its right edge to scan.
+- Pull the **BACKPACK** tab down with your right finger to open the backpack, then tap or drag items. Push **BACK** up to close it.
 
 **Menus**
 

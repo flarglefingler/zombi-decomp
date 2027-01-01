@@ -449,6 +449,10 @@ void AppInventory::drag() {
                 } else {
                     notice(pressedSlot_ < kHolsterIndexFirst ? kNoticeSlotGrabbed : kNoticeHolsterGrabbed);
                     dragStart(pressedSlot_, false);
+#ifdef ZD_VR
+                    // A finger's touch selects it too: the PC's mouse leaves that to the keys
+                    if (player_ && player_->actor && player_->actor->padInHand()) selection_ = pressedSlot_;
+#endif
                 }
             }
         }

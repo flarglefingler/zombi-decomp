@@ -131,6 +131,36 @@ void Controllers::detach() {
         }
 }
 
+HandPoses HandPoses::after(f32 seconds) const {
+    HandPoses later = *this;
+    for (int hand = 0; hand < kHandCount; ++hand) {
+        if (!moving[hand]) continue;
+        const f32 speed = std::sqrt(Gear::dot(angular[hand], angular[hand]));
+        const f32 half = 0.5f * speed * seconds;
+        Pose turn;
+        if (speed > 1e-4f) {
+            const Gear::Vec3 axis = angular[hand] * (std::sin(half) / speed);
+            turn.orientation[0] = axis.x;
+            turn.orientation[1] = axis.y;
+            turn.orientation[2] = axis.z;
+            turn.orientation[3] = std::cos(half);
+        }
+
+        later.grip[hand].position = grip[hand].position + linear[hand] * seconds;
+        later.aim[hand].position = later.grip[hand].position + turned(turn, aim[hand].position - grip[hand].position);
+        for (Pose* pose : {&later.grip[hand], &later.aim[hand]}) {
+            const f32 *a = turn.orientation,
+                      b[4] = {pose->orientation[0], pose->orientation[1], pose->orientation[2], pose->orientation[3]};
+            pose->orientation[0] = a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1];
+            pose->orientation[1] = a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0];
+            pose->orientation[2] = a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3];
+            pose->orientation[3] = a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2];
+        }
+    }
+
+    return later;
+}
+
 HandPoses Controllers::poses(XrSpace space, XrTime time) const {
     constexpr XrSpaceLocationFlags kNeeded =
         XR_SPACE_LOCATION_ORIENTATION_VALID_BIT | XR_SPACE_LOCATION_POSITION_VALID_BIT;
@@ -151,10 +181,11 @@ HandPoses Controllers::poses(XrSpace space, XrTime time) const {
             pose.orientation[1] = at.orientation.y;
             pose.orientation[2] = at.orientation.z;
             pose.orientation[3] = at.orientation.w;
-            if (hand == HandPoses::kRight && kind == kGrip) {
-                poses.moving = (velocity.velocityFlags & kMeasured) == kMeasured;
-                poses.linear = {velocity.linearVelocity.x, velocity.linearVelocity.y, velocity.linearVelocity.z};
-                poses.angular = {velocity.angularVelocity.x, velocity.angularVelocity.y, velocity.angularVelocity.z};
+            if (kind == kGrip) {
+                poses.moving[hand] = (velocity.velocityFlags & kMeasured) == kMeasured;
+                poses.linear[hand] = {velocity.linearVelocity.x, velocity.linearVelocity.y, velocity.linearVelocity.z};
+                poses.angular[hand] = {velocity.angularVelocity.x, velocity.angularVelocity.y,
+                                       velocity.angularVelocity.z};
             }
 
             return true;
@@ -179,13 +210,14 @@ void Controllers::run(bool clicked, XrVector2f& move, ::io::XInputPad& pad) {
     pad.buttons |= kPadLeftClick;
 }
 
-::io::XInputPad PadMap::pad(const ControllerState& state, bool menu) {
+::io::XInputPad PadMap::pad(const ControllerState& state, bool menu, bool padEdge) {
     ::io::XInputPad pad = state.pad;
     if (!state.rightGrip)
         grip_ = 0;
     else if (!grip_)
-        grip_ = menu ? kPadRB : kPadBack;
-    if (menu || grip_ != kPadRB) pad.buttons |= grip_;  // RB in play is the U-turn
+        grip_ = menu ? kPadRB : padEdge ? kPadLB : kPadBack;
+    // RB in play is the U-turn, and LB in a menu turns its page
+    if (grip_ != (menu ? kPadLB : kPadRB)) pad.buttons |= grip_;
 
     if (state.leftGrip != leftGrip_) leftGripPages_ = state.leftGrip && menu;
     leftGrip_ = state.leftGrip;

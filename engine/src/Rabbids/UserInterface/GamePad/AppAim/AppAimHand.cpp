@@ -23,8 +23,8 @@ namespace {
 constexpr f32 kPadScale = 1.35f;
 constexpr f32 kPalmOut = 0.1085f * kPadScale;  // the palms from its middle, as the game's third-person body holds it
 constexpr f32 kPalmDown = 0.0225f * kPadScale;
-constexpr f32 kScreenWidth = 0.1622f * kPadScale;  // between its bezels
-constexpr f32 kScreenHeight = 0.1009f * kPadScale;
+constexpr f32 kScreenWidth = 0.172f * kPadScale;  // between its bezels
+constexpr f32 kScreenHeight = 0.108f * kPadScale;
 constexpr f32 kScreenUp = 0.0105f * kPadScale;
 constexpr f32 kScreenOut = 0.0183f * kPadScale;  // to the eye's side: a millimetre over the glass
 constexpr f32 kLensAhead = 0.03f;
@@ -50,9 +50,8 @@ bool APPAim::inHand() const {
 bool APPAim::shown() const { return inHand() && scannerShown_; }
 
 bool APPAim::held() const {
-    // `scannerShown_` stays set after the first time: the behaviour shows the model once the weapon is down
-    const OBJ* model = shown() ? scannerObject() : nullptr;
-    return model && model->controlRenderGet();
+    // `scannerShown_` stays set after the first time
+    return shown() && held_ && scannerObject();
 }
 
 f32 APPAim::handFocal() const {
@@ -64,29 +63,44 @@ f32 APPAim::handFocal() const {
 
 f32 APPAim::handSpan() { return 2 * kPalmOut; }
 
-void APPAim::hold(const Gear::Mat4& aim, Gear::Vec3 grip) {
+Gear::Vec3 APPAim::padMiddle(const Gear::Mat4& pad, Gear::Vec3 leftGrip) {
+    return leftGrip + rowOf(pad, 0) * kPalmOut + rowOf(pad, 2) * kPalmDown;
+}
+
+void APPAim::padPlace(const Gear::Mat4& pad) {
     OBJ* model = scannerObject();
-    if (!model || !object) return;
+    if (!model) return;
+    Gear::Mat4 place = pad;
+    rowSet(place, 0, rowOf(pad, 0) * -kPadScale);
+    rowSet(place, 1, rowOf(pad, 2) * kPadScale);
+    rowSet(place, 2, rowOf(pad, 1) * kPadScale);
+    model->matrixSetM44(&place);
+}
+
+io::HandScreen APPAim::padScreen(const Gear::Mat4& pad) {
+    io::HandScreen shown;
+    shown.screen = pad;
+    rowSet(shown.screen, 3, rowOf(pad, 3) + rowOf(pad, 2) * kScreenUp - rowOf(pad, 1) * kScreenOut);
+    shown.width = kScreenWidth;
+    shown.height = kScreenHeight;
+    return shown;
+}
+
+void APPAim::hold(const Gear::Mat4& aim, Gear::Vec3 grip) {
+    if (!scannerObject() || !object) return;
     const Gear::Vec3 right = rowOf(aim, 0), ahead = rowOf(aim, 1), up = rowOf(aim, 2);
     const Gear::Vec3 middle = grip - right * kPalmOut + up * kPalmDown;
 
     Gear::Mat4 pad = aim;
-    rowSet(pad, 0, right * -kPadScale);
-    rowSet(pad, 1, up * kPadScale);
-    rowSet(pad, 2, ahead * kPadScale);
     rowSet(pad, 3, middle);
-    model->matrixSetM44(&pad);
+    padPlace(pad);
 
     view_ = aim;
     rowSet(view_, 3, middle + up * kScreenUp + ahead * kLensAhead);
     object->matrixSetM44(&view_);
     blueLightPlace();
 
-    io::HandScreen shown;
-    shown.screen = aim;
-    rowSet(shown.screen, 3, middle + up * kScreenUp - ahead * kScreenOut);
-    shown.width = kScreenWidth;
-    shown.height = kScreenHeight;
+    io::HandScreen shown = padScreen(pad);
     shown.view = view_;
     shown.fovY = handFocal();
     g_io_Interface->handScreenSet(shown);

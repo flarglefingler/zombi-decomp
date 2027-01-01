@@ -17,9 +17,12 @@ struct HandPoses {
     Pose grip[kHandCount];  // in the middle of the handle
     f64 time = 0;           // seconds on the headset's clock
 
-    // The right grip's motion as its sensors have it, when the runtime gives it: metres and radians a second
-    bool moving = false;
-    Gear::Vec3 linear, angular;
+    // The grips' motion as their sensors have it, when the runtime gives it: metres and radians a second
+    bool moving[kHandCount] = {};
+    Gear::Vec3 linear[kHandCount], angular[kHandCount];
+
+    // Where they will be so many seconds later, by that motion
+    HandPoses after(f32 seconds) const;
 };
 
 struct ControllerState {
@@ -32,11 +35,11 @@ struct ControllerState {
 };
 
 // The pad the game gets. In play the right stick up and down is the D-pad's (its x turns the view, HeadAim), the right grip
-// is Back (the inventory), the left trigger is LB (the scanner) and the left grip is the left hand's hold, not the pad's; in
+// is Back (the inventory), or LB when it closes at the edge of the pad in the left hand, the left trigger is LB (the scanner) and the left grip is the left hand's hold, not the pad's; in
 // a menu they are the right stick with the whole D-pad, RB, LT and LB
 class PadMap {
 public:
-    ::io::XInputPad pad(const ControllerState& state, bool menu);
+    ::io::XInputPad pad(const ControllerState& state, bool menu, bool padEdge);
 
 private:
     u16 grip_ =

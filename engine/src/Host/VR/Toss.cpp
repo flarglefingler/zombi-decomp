@@ -28,8 +28,8 @@ bool Toss::update(const HandPoses& hands, const Pose& head) {
     const Gear::Vec3 point = grip.position + along;
     const f32 dt = f32(hands.time - time_);
     Gear::Vec3 now;
-    if (hands.moving)  // measured in the controller
-        now = hands.linear + Gear::cross(hands.angular, along);
+    if (hands.moving[HandPoses::kRight])  // measured in the controller
+        now = hands.linear[HandPoses::kRight] + Gear::cross(hands.angular[HandPoses::kRight], along);
     else if (known_ && dt > 0)
         now = (point - point_) * (1.0f / dt);
     if (!known_ || dt <= 0 || dt > kLongestGap) *this = {};

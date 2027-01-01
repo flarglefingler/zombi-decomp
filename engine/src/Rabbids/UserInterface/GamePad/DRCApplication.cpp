@@ -4,6 +4,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Library/Library.h"
@@ -183,7 +184,12 @@ void DRCApplication::managerUpdate(f32 dt) {
     const bool currentGroupOne = manager_ && manager_->currentGroupOne();  // 0x102ABD30
     const bool vip = false;  // (the VIP manager's vt+0x18(0): [I])
 
-    if ((currentGroupOne && onTime_ < kScreenOffSeconds && !groupOneOff) || worldViewType(type_) || vip) {
+    f32 screenOff = kScreenOffSeconds;
+#ifdef ZD_VR
+    if (player_ && player_->actor && player_->actor->padInHand()) screenOff = 0;  // the kneel's, which there is not
+#endif
+
+    if ((currentGroupOne && onTime_ < screenOff && !groupOneOff) || worldViewType(type_) || vip) {
         if (player_) player_->drcDisplaySet(false);
     } else if (player_) {
         if (controller_) controller_->actionSetSet(kActionSetMenus);

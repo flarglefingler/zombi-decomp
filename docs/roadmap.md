@@ -43,6 +43,8 @@ The rest of the rules are in [fidelity.md](fidelity.md) and [conventions.md](con
 
 ### VR (this branch)
 
+- The notebook, letters, CCTV and door codes on the Prepper Pad.
+- A button layout that uses what the pad has freed.
 - More testing on Windows, and with headsets and controllers other than the Quest 2's.
 
 What is built and how is in [vr.md](after-finishing/vr.md).

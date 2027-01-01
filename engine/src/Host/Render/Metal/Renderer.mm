@@ -631,6 +631,67 @@ void Renderer::Impl::frameTargetSize(u32 width, u32 height, u32& targetWidth, u3
     targetHeight = boxed && !layout.fill ? layout.safe.height : height;
 }
 
+#ifdef ZD_VR
+namespace {
+
+// The health bar's place on the pad's screen, at its bottom left as on the Wii U's, from the one at the HUD's top (which is
+// 1280 x 720; a place is in twips, 20 a pixel)
+LyN::FIRe::Matrix onPad(LyN::FIRe::Matrix matrix) {
+    constexpr f32 kLarger = 1.6f;
+    constexpr f32 kFromX = 655, kFromY = 31, kToX = 170, kToY = 672;
+    constexpr f32 kTwips = 20;
+    for (i32* element : {&matrix.a, &matrix.b, &matrix.c, &matrix.d}) *element = i32(f32(*element) * kLarger);
+    matrix.tx = i32((f32(matrix.tx) - kFromX * kTwips) * kLarger + kToX * kTwips);
+    matrix.ty = i32((f32(matrix.ty) - kFromY * kTwips) * kLarger + kToY * kTwips);
+    return matrix;
+}
+
+// The pad's tab's word over the whole of its screen, in the game's own font, by a player that has it
+FireRecording padTabWord(const Renderer::Display::HandScreen& screen, u32 displayWidth, u32 displayHeight) {
+    constexpr i32 kTwips = 20, kStageWidth = 1280, kStageHeight = 720, kDepth = 0x7FFFFF;
+    constexpr i32 kHalfWidth = 200, kLetters = 40, kAbove = 26, kBelow = 40;  // pixels of that stage
+    static const LyN::FIRe::EditTextDef kWord = [] {
+        LyN::FIRe::EditTextDef def;
+        def.bounds = {-kHalfWidth * kTwips, kHalfWidth * kTwips, -kAbove * kTwips, kBelow * kTwips};
+        def.flags = LyN::FIRe::EditTextDef::kHasLayout | LyN::FIRe::EditTextDef::kUseOutlines;
+        def.height = kLetters * kTwips;
+        def.align = LyN::FIRe::EditTextDef::kCenter;
+        return def;
+    }();
+
+    // It goes under the sheet's edge with the tab
+    const f32 past = (*screen.tab - screen.slide) / io::kPadTabHeight;
+    LyN::FIRe::ColorTransform colour;
+    colour.mult[3] = i32(std::clamp(0.5f + (screen.tabBack ? -past : past), 0.0f, 1.0f) *
+                         LyN::FIRe::ColorTransform::kUnitMultiplier);
+    LyN::FIRe::Matrix place = LyN::FIRe::Matrix::identity();
+    place.tx = kStageWidth / 2 * kTwips;
+    place.ty = i32(*screen.tab * kStageHeight * kTwips);
+
+    LyN::FIRe::Player& player = *screen.tabPlayer;
+    LyN::FIRe::TextField::Format format;
+    format.font = "FetteMitD";
+    format.color = screen.tabBack ? LyN::FIRe::Rgba{20, 20, 18, 255} : LyN::FIRe::Rgba{235, 235, 230, 255};
+    auto word = std::make_unique<LyN::FIRe::TextField>(player.movie(), 0, kWord);
+    word->setNewFormat(format);
+    word->setText(screen.tabBack ? "BACK" : "BACKPACK");
+    word->setMatrixWords(place);
+    word->setColorTransform(colour);
+
+    std::vector<LyN::FIRe::DisplayObject*> hidden;
+    for (const auto& [depth, child] : player.root().children())
+        if (child->visible()) hidden.push_back(child.get());
+    for (LyN::FIRe::DisplayObject* child : hidden) child->setVisible(false);
+    player.root().addChild(std::move(word), kDepth);
+    FireRecording recording = FireRecording::record(player, displayWidth, displayHeight);
+    player.root().removeChild(kDepth);
+    for (LyN::FIRe::DisplayObject* child : hidden) child->setVisible(true);
+    return recording;
+}
+
+}  // namespace
+#endif
+
 // What the draw reads of the game's live state, for a frame of this size: FIRe's players walked into recordings, the STR
 // strings that show, and the render globals. On the main thread, in the frame's hand-over (render-thread.md 2.2, 7.1 step 3)
 void Renderer::Impl::snapshotLive(FrameSubmission& submission, u32 width, u32 height) {
@@ -642,7 +703,8 @@ void Renderer::Impl::snapshotLive(FrameSubmission& submission, u32 width, u32 he
 
     submission.fireRecorded.clear();
 #ifdef ZD_VR
-    // The scanner's own clip is on its screen, the rest of its player's movie (the health, the battery) with the 2D layers
+    // The scanner's own clip is on its screen, the rest of its player's movie (the health, the battery) with the 2D layers;
+    // the pad has the health alone
     const auto screen =
         std::ranges::find_if(mainDisplays, [](const Display& display) { return display.handScreen.has_value(); });
     const auto recordSplit = [&](LyN::FIRe::Player& player, bool onScreen) {
@@ -651,12 +713,17 @@ void Renderer::Impl::snapshotLive(FrameSubmission& submission, u32 width, u32 he
             if (child->visible() && (child->name() == screen->handScreen->clip) != onScreen)
                 hidden.push_back(child.get());
         for (LyN::FIRe::DisplayObject* child : hidden) child->setVisible(false);
+        LyN::FIRe::DisplayObject* moved =
+            onScreen && screen->handScreen->map ? player.root().childByName(screen->handScreen->clip) : nullptr;
+        const LyN::FIRe::Matrix before = moved ? moved->matrix() : LyN::FIRe::Matrix::identity();
+        if (moved) moved->setMatrixWords(onPad(before));
         FireRecording recording = FireRecording::record(player, displayWidth, displayHeight);
+        if (moved) moved->setMatrixWords(before);
         for (LyN::FIRe::DisplayObject* child : hidden) child->setVisible(true);
         return recording;
     };
     const auto split = [&](LyN::FIRe::Player* player) {
-        return screen != mainDisplays.end() && std::ranges::find(screen->fire, player) != screen->fire.end();
+        return screen != mainDisplays.end() && player == screen->handScreen->clipPlayer;
     };
 #endif
     for (LyN::FIRe::Player* player : mainFire) {
@@ -674,7 +741,11 @@ void Renderer::Impl::snapshotLive(FrameSubmission& submission, u32 width, u32 he
         std::vector<FireRecording>& recorded = submission.displayFireRecorded.emplace_back();
 #ifdef ZD_VR
         if (display.handScreen) {
-            for (LyN::FIRe::Player* player : display.fire) recorded.push_back(recordSplit(*player, true));
+            for (LyN::FIRe::Player* player : display.fire)
+                recorded.push_back(split(player) ? recordSplit(*player, true)
+                                                 : FireRecording::record(*player, displayWidth, displayHeight));
+            if (display.handScreen->tab)
+                recorded.push_back(padTabWord(*display.handScreen, displayWidth, displayHeight));
             continue;
         }
 #endif
@@ -1071,6 +1142,38 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> commandBuffer, MTLRenderPas
     }
 }
 
+// A later display entry's view of the level into `target`, with its masks, its render parameters and its CAM view; the main
+// view's are given back
+void Renderer::Impl::encodeLaterView(id<MTLCommandBuffer> commandBuffer, const Renderer::Display& display,
+                                     const Camera& camera, id<MTLTexture> target, u32 width, u32 height,
+                                     FrameStats& stats) {
+    const u32 savedRequired = viewRequired, savedExcluded = viewExcluded;
+    const LyN::K3D::RenderParamsManager::View savedParams = renderParams;
+    const u32 savedFrame = frameIndex;
+    std::vector<u8> savedLods(lodGroups.size());
+
+    for (size_t i = 0; i < lodGroups.size(); i++) savedLods[i] = lodGroups[i].current;
+    const f32 savedNear = clipNear, savedFar = clipFar;
+    const u32 savedView = viewIndex;
+    viewRequired = display.required;
+    viewExcluded = display.excluded;
+    renderParams = display.params;
+    viewIndex = display.strViewport;  // its CAM view (the settings' composite shows by it, 0x6A6940)
+    MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = target;
+    pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    encodeView(commandBuffer, pass, camera, width, height, true, stats);
+    viewRequired = savedRequired;
+    viewExcluded = savedExcluded;
+    renderParams = savedParams;
+    viewIndex = savedView;
+    frameIndex = savedFrame;
+    for (size_t i = 0; i < lodGroups.size(); i++) lodGroups[i].current = savedLods[i];
+    clipNear = savedNear;
+    clipFar = savedFar;
+}
+
 void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output,
                                        const Renderer::Display& display, u32 width, u32 height, FrameStats& stats) {
     // The exe draws a later view over the display's whole viewport, through a projection that puts it in its
@@ -1115,31 +1218,7 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> commandBuffer, MTLRe
         }
     }
 
-    const u32 savedRequired = viewRequired, savedExcluded = viewExcluded;
-    const LyN::K3D::RenderParamsManager::View savedParams = renderParams;
-    const u32 savedFrame = frameIndex;
-    std::vector<u8> savedLods(lodGroups.size());
-
-    for (size_t i = 0; i < lodGroups.size(); i++) savedLods[i] = lodGroups[i].current;
-    const f32 savedNear = clipNear, savedFar = clipFar;
-    const u32 savedView = viewIndex;
-    viewRequired = display.required;
-    viewExcluded = display.excluded;
-    renderParams = display.params;
-    viewIndex = display.strViewport;  // its CAM view (the settings' composite shows by it, 0x6A6940)
-    MTLRenderPassDescriptor* target = [MTLRenderPassDescriptor renderPassDescriptor];
-    target.colorAttachments[0].texture = displayTarget;
-    target.colorAttachments[0].loadAction = MTLLoadActionDontCare;
-    target.colorAttachments[0].storeAction = MTLStoreActionStore;
-    encodeView(commandBuffer, target, viewCamera, width, height, true, stats);
-    viewRequired = savedRequired;
-    viewExcluded = savedExcluded;
-    renderParams = savedParams;
-    viewIndex = savedView;
-    frameIndex = savedFrame;
-    for (size_t i = 0; i < lodGroups.size(); i++) lodGroups[i].current = savedLods[i];
-    clipNear = savedNear;
-    clipFar = savedFar;
+    encodeLaterView(commandBuffer, display, viewCamera, displayTarget, width, height, stats);
 
     // Into its rectangle of the frame, the TV view's image where the view drew nothing: the exe renders
     // a later entry into the shared targets, whose G-buffer pass clears only the depth and the stencil

@@ -19207,11 +19207,14 @@ type,Host::VR,,Shove,engine/src/Host/VR/Shove.h,,,invented,class,"added: VR (doc
 type,Host::VR::Headset::Impl,,HandView,engine/src/Host/VR/Headset.cpp,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,io,,Hands,engine/src/Abi/Input.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,io,,HandUse,engine/src/Abi/Input.h,,,invented,enum class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,io,,HandPad,engine/src/Abi/Input.h,,,invented,enum class,"added: VR (docs/after-finishing/vr.md, 2026-12-31)",applied
 type,io,,HandState,engine/src/Abi/Input.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
 type,Rabbids,,HandArms,engine/src/Rabbids/Player/PlayableActor/HandArms.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
 type,Rabbids,,HandAxis,engine/src/Rabbids/Player/PlayableActor/HandArms.h,,,invented,enum,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
 type,Rabbids,,HandSide,engine/src/Rabbids/Player/PlayableActor/HandArms.h,,,invented,enum,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
 type,Rabbids,,WeaponHold,engine/src/Rabbids/Player/PlayableActor/HandArms.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
+type,Rabbids::PlayableActor,,HandsHeld,engine/src/Rabbids/Player/PlayableActor/HandsHeld.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-31)",applied
+type,Rabbids,PlayableActor,PadTab,engine/src/Rabbids/Player/PlayableActor/PlayableActor.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-31)",applied
 type,Rabbids,,ArmBones,engine/src/Rabbids/Player/PlayableActor/HandArms.cpp,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
 type,Rabbids,,FingerPose,engine/src/Rabbids/Player/PlayableActor/HandArms.cpp,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
 type,io,,HandScreen,engine/src/Abi/Input.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
@@ -19219,6 +19222,7 @@ type,Host::Render,,HandScreen,engine/src/Host/Render/FrameSubmission.h,,,invente
 type,Host::VR,,RestingHeight,engine/src/Host/VR/RestingHeight.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,ViewHeading,engine/src/Host/VR/EyeCamera.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,RecentreTwist,engine/src/Host/VR/RecentreTwist.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR,,SpeedCheck,engine/src/Host/VR/SpeedCheck.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-31)",applied
 type,Host::VR,,Swing,engine/src/Host/VR/Swing.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,Toss,engine/src/Host/VR/Toss.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied
 type,Rabbids,,Eyepiece,engine/src/Rabbids/Player/PlayableActor/PlayableActorHand.cpp,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-30)",applied

@@ -26,8 +26,8 @@ void Swing::update(const HandPoses& hands, const Pose& head) {
     const Gear::Vec3 point = grip.position + along;
     const f32 dt = f32(hands.time - time_);
     Gear::Vec3 velocity;
-    if (hands.moving)  // measured in the controller
-        velocity = hands.linear + Gear::cross(hands.angular, along);
+    if (hands.moving[HandPoses::kRight])  // measured in the controller
+        velocity = hands.linear[HandPoses::kRight] + Gear::cross(hands.angular[HandPoses::kRight], along);
     else if (known_ && dt > 0)
         velocity = (point - point_) * (1.0f / dt);
     if (!known_ || dt <= 0 || dt > kLongestGap) *this = {};

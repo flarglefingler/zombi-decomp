@@ -40,8 +40,8 @@ The two controllers are the game's first Xbox pad ([player.md](../player.md), Th
 | Right stick up and down, its click | D-pad up and down, the same | next and previous weapon, torch |
 | Right trigger | RT | fire, swing or throw what is in the hand at any time, plant the mine; without a weapon, shove |
 | Left trigger | LB, held | the scanner, in the right hand |
-| Left grip, held | none in play | the left hand grips what the right one holds: a gun, the bat, the scanner (The hands) |
-| Right grip | Back | inventory (it needs the backpack) |
+| Left grip, held | none in play | the left hand grips what the right one holds: a gun, the bat, the scanner (The hands); at the left hip, the Prepper pad (The pad) |
+| Right grip | Back; LB, held, at the pad's free edge | inventory (it needs the backpack); the scanner, while the pad is in the left hand (The pad) |
 | A, B, X, Y | the same | use, secondary, reload, scan |
 | Menu | Start | pause |
 
@@ -62,8 +62,10 @@ While the right controller is tracked and the player has the character's full co
 - The arms: the shoulders hang under the head, the hands are on the controllers, and the elbow is solved between them, down, out and back [I]. A hand out of reach pulls its shoulder up to 0.1 m, then stretches the arm. The forearm takes part of the hand's twist. Nothing of the animation's elbows or wrists is kept.
 - A hand that holds nothing has its fingers at rest [I]. A left controller that is not tracked leaves that arm at the hip.
 - The hold is the character's: the hands' places on the weapon are sampled from its own animations, the ironsight wait (action 42) for a gun and the wait (39) for the bat. The weapon's link to the arms' bone is ended and its object is set to the hand once the camera has its place for the frame.
-- The left grip, closed within 0.17 m of the character's place for the left hand, grips the weapon there until it is let go or the hand is 0.35 m away. The right hand is then the pivot: the weapon, the aim and the laser turn with the left hand, fully with the hands 0.2 m apart or more, not at all under 0.08 m, so a pistol stays the right hand's. Taking the grip turns nothing by itself.
-- The weapon is drawn at its place in the level, without the first person's depth range, which puts it before everything.
+- A pose read for one frame's eyes is in the game's next update, whose picture is drawn in the frame after that one: what the hands held trailed them by two frames (35 ms in the preview). The hands the game gets are carried on by two frames with the grips' measured speeds (`HandPoses::after`), which leaves some 3 ms. OXRSys cannot be asked for it: it predicts by its own streaming delay, whatever the time asked for. The gestures (the shove, the swing, the toss) keep the poses as read.
+- A runtime's speeds are used only while they agree with its poses (`SpeedCheck`): over the last 0.25 s, no more than twice the way the hand went, and 0.1 m or 0.75 radians. Else the hands are not carried on, the swing and the toss take their speed from the poses, and the log says so once. A tester's Windows PC (its runtime not known) had the arms stretched out and the bat swinging by itself from the first build that carried the hands on; made-up speeds of 12 m/s in the preview do the same [I].
+- The left grip, closed within 0.17 m of a place for the left hand, grips the weapon there until it is let go or the hand is 0.35 m away (or 0.9 of the way between the hands, when that is more). A pistol has one place, the character's. A long gun (the character's palms more than 0.15 m apart along it) is held anywhere from 0.1 m ahead of the right palm to 0.08 m short of the muzzle, and a bat from 0.05 m over its handle's end (its mesh's lowest) to 0.6 m up it, the fists at least 0.081 m apart, as the character's are: the character's hand and fingers, moved along [I]. The right hand is then the pivot: the weapon, the aim and the laser turn with the left hand, fully with the hands 0.2 m apart or more, not at all under 0.08 m, so a pistol stays the right hand's. A long gun turns fully from 0.1 m, and the left hand's moves on it are smoothed, by 0.06 s with the hands that near and less further apart, none from 0.4 m; the right hand's and the view's turns are not. Taking the grip turns nothing by itself.
+- The weapon is drawn at its place in the level, without the first person's depth range, which puts it before everything. Whether it has one is asked of the weapon (`Weapon_Entity::hasDepthRange`): the Remington 870's and the double-barrelled shotgun's puppets have a table of shapes and answer for those, so these two were drawn over the hands until 2026-12-31.
 - In a run only a hard swing counts (9 m/s): the running arms' own used up the stamina, which ended the run and kept it from coming back.
 - A gun's barrel lies on the right controller's aim, where the laser is. The game's aim matrix is that aim instead of the camera's, so the press's rays leave from the hand along the laser, and the bullets' trails from the muzzle. The game's own dispersion stays (but for the scoped weapons in both hands). The game's crosshair is not shown.
 - The aim's behaviour channel (`0x40`), without which the game neither shoots nor swings, is always on, without the aim itself: no slow walk, no zoom, and none of the aiming arms' pose (behaviour `0x13`).
@@ -77,7 +79,7 @@ The speeds are guesses to be tuned on the headset. The torch, the interactions a
 
 ## The scanner
 
-Held up (the left trigger) with the right controller tracked, the scanner is in the player's right hand, by its right edge (`AppAimHand.cpp`). The left grip near its left edge takes it with the left hand too, which then turns it. The view and the body stay the player's: the game's own way, the scanner's camera in view 0 and the pad on the third-person body, is not taken.
+Held up (the left trigger, or the right grip on the pad: The pad) with the right controller tracked, the scanner is in the player's right hand, by its right edge (`AppAimHand.cpp`). The left grip near its left edge takes it with the left hand too, which then turns it. The view and the body stay the player's: the game's own way, the scanner's camera in view 0 and the pad on the third-person body, is not taken.
 
 - The pad (`GPE_DRC.obj`) stands across the controller's aim, 1.35 times its size, for its print to be read. A camera on its back looks along the aim, with the game's scanner focal. The scan is made from that camera: the candidates' tags, the circle in the middle, the sight rays. The blue light is on the pad and shines where it points.
 - The hands and fingers on its edges are the third-person body's in action 351, the only animation that holds the pad, measured in a run without a headset. The first-person arms' have no place for it.
@@ -88,6 +90,24 @@ Held up (the left trigger) with the right controller tracked, the scanner is in 
 - Its image is 1600x900, but at arm's length the screen is only some 250 pixels wide in a Quest 2 eye, and OXRSys streams less than the eye has (`resolution_scale`, 0.75 as shipped). `EyeOverlay` takes sixteen samples a pixel of a larger mipmap and sharpens them; the small print still needs the scanner near the face.
 - The movie is 16:9 on a 16:10 screen: it is a tenth taller than drawn.
 - Lost tracking leaves the pad where it was. With no tracked hand when it is raised, the scanner is the game's.
+
+## The pad
+
+Once the player has the Prepper pad it hangs on the left hip, and the left grip closed within 0.24 m of it takes it in the left hand, by its left edge, until the grip opens (`PlayableActorPad.cpp`). It is then back on the hip. The right hand keeps its weapon. Losing the control of the character (a menu, a cinematic, a grab) drops it too. A hand that is already on the weapon does not take it.
+
+- Its screen shows the minimap, and the floating panel no longer does, whether the pad is in the hand or on the hip. The minimap's display entry (view 1: its camera, masks and render parameters, FIRe's player 7, its texts) is taken off the panel and given a `handScreen` with `map`; the renderer draws it with the post chain (`encodePadScreen`). On the panel it only ever had its icons: the floor plans' view draws over a whole rectangle, and was left out.
+- Where the view draws nothing the game shows the TV's image. The pad has a dark blue ground instead, ours: the Wii U's images of it (`HUD_MAPGRILLE`, `HUD_MAPCACHE`) are not in the PC's files. The grid is the movie's own.
+- The health bar is at the screen's bottom left, as on the Wii U's, and stays up while the pad is held (`+0xDA9`'s case for the GamePad's screen). It is the HUD's own clip (`mc_healthBar`, FIRe's player 4) drawn there instead of on the panel. On the hip, the panel has it as before.
+- The hip is 0.24 m to the left of the head and 0.66 m under it [I]. Its heading follows the head's, but not while the player looks down, up to 1 radian: looking at the pad does not move it away.
+- The sounds are the DRC manager's for a pocket, items 13 and 14 of `Mng_DRC_0.skm` (`HUD_DRC_Mng_Inventory_Pocket_Drag`, `_Drop`). [I]: which sounds the Wii U plays for a pad that is picked up has no answer. Kept for the bag on the pad: `HUD_DRC_Mng_Inventory_In` and `_Out` (9, 10).
+- The right grip closed within 0.18 m of the held pad's right edge is the scanner's button instead of the inventory's, until it opens (`HandState::padEdge`, `PadMap`): the weapon is put away and the pad scans, in both hands. In a tracked hand the weapon is lowered at once, not by the arms' animation, so the scanner is up some three frames after the grip. The pad stays where the left hand had it: how it lay is kept against the hand that takes it over (`handRightLean_`, `handLeftLean_`), and goes away in some 0.1 s once a hand holds it alone. When the right hand lets go, the pad stays in the left one, with the map again once the game has lowered its scanner (some 0.3 s), and the weapon comes back with the game's own time for it. The left hand may let go while the right one scans. The left trigger still raises the scanner from anywhere.
+- The screen goes on under the bezels: the map and the movie are drawn 3 % inside it, on its ground.
+- The right hand within 0.12 m of the held pad's screen is a finger (`HandState::points`): its weapon is hidden, as with the scanner, its index is out along the controller's aim, and the hand stops at the glass. The tip touches at 4 mm and lets go at 15 mm.
+- The backpack's tab, BACKPACK, hangs from the top of the map (`PlayableActor::handPadTab`). Pulled down it opens the backpack, whose screen comes down with the finger over the map's last picture; let go past 0.3 of the way it goes on by itself, before that it goes back. All the way in, the tab turns over: BACK, at the bottom, is pushed up to close. A tap does either too. The Wii U's own tab is not in the PC's movie, only its zones in the DRC manager (`0x102AB000`: `+0x5C8`, `+0x610`): the shape is ours, after pictures of the Wii U's, and the words are ours in the game's font (FetteMitD, by the HUD's movie). It opens and closes by the DRC manager's own requests, so when the game does not let the backpack open there is no tab.
+- With the pad in the hand the backpack and the other applications of its group are on the pad (`HandState::padMenu`): `BehaviourBackpack` neither kneels nor asks for the third person, the view, the walk and the danger stay the player's, and the game's second of dark before the screen (`0x101CF790`, for the kneel) is left out. The inventory's button does the same as the tab. Letting go of the pad closes it. Off the pad the backpack is the game's, in the third person.
+- The finger is the mouse with its left button (`HandState::touches`), at the place in the window where the game looks for it (the views manager's rectangle of the applications): the slots' drag and drop are the game's. A touched slot is selected as well, which the PC leaves to the keys. In the backpack the buttons are the menus'.
+- There is one screen in the hands at a time: with the pad held a scope has no picture.
+- Checked in the preview: held, dropped, and the scanner raised by either button and lowered, with each hand letting go first; the backpack opened by the tab and by the button, an item selected, one dragged to another slot, closed by the tab and by letting go of the pad, with Metal and with Vulkan. The map and the scanner were tried in the headset; the backpack was not.
 
 ## The height
 
@@ -142,9 +162,11 @@ The game's sound plays on the Mac. OXRSys has a port reserved for the headset's 
 - A frame without a 3D view (the front end, the loading, the videos on the whole window; not those on a monitor of the level) is the window's whole picture on a still screen in the dark, 2.5 m away.
 - `ZD_VR=preview` and `look` show the panel too, and two hands held out ahead.
 
+The ammunition's and the torch's gauges (`mc_ammo`, `mc_battery`) are cut out of the panel's image and stand beside the right hand, facing the head (`OverlayFrame::part`). The game shows the ammunition for 8 s after a change; with a weapon in the tracked hand it stays (`PlayableActor::handAmmo`). They are not shown while that hand points or scans.
+
 ## What is left out in an eye
 
-- The minimap's 3D view, the border and the overlays (the HUD's panel has the other 2D layers).
+- The minimap's 3D view (it is on the pad, The pad), the border and the overlays (the HUD's panel has the other 2D layers).
 - The remanence: it keeps one history a view.
 - The sectors' occluders: their test takes a centred field of view, a headset's is off-centre.
 - The ambient occlusion takes the field of view as centred too, so its shading is slightly off [I].

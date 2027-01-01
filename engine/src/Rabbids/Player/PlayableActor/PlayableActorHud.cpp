@@ -254,8 +254,13 @@ void PlayableActor::hudUpdate(f32 dt) {
         const f32 maxHealthNow = maxHealth();  // 0x10255240(0)
         const bool alive = gamePlayerAlive();  // (the DLL asks it on a change only; it has no effect)
 
+#ifdef ZD_VR
+        const bool shows = gamePad || handPad_;  // on the pad in the hand, as on the Wii U's
+#else
+        const bool shows = gamePad;
+#endif
         healthBarStep(*bar, {healthShown_, healthBarTimer_, healthBarHeld_}, health, maxHealthNow,
-                      m_healthbar_lowPercentage, gamePad, alive, dt);
+                      m_healthbar_lowPercentage, shows, alive, dt);
     }
 
     // The battery gauge (+0x6C): held up while the battery is at most m_flashLight_BatterieMinToBlink
@@ -368,6 +373,14 @@ void PlayableActor::ammoUpdate() {
                                       formatW(kLongArgumentSize, kLongArgumentLength, "%d", capacity)});
     }
 }
+
+#ifdef ZD_VR
+void PlayableActor::handAmmo(bool held) {
+    if (held && !handGun_) ammoDisplay();
+    if (held && 0.0f < ammoTimer_) ammoTimer_ = kGaugeTime;
+    handGun_ = held;
+}
+#endif
 
 void PlayableActor::ammoDisplay() {
     // 0x100E2860: with the HUD's gauges allowed and the gauge, displayAmmoEvent(shown, icon): shown

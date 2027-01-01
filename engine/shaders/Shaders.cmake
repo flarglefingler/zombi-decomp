@@ -80,7 +80,7 @@ zd_shader_library(zd/core/border ENTRIES ps_Border:frag)
 zd_shader_library(zd/core/display_view ENTRIES ps_DisplayView:frag)
 zd_shader_library(zd/core/gamma ENTRIES ps_DisplayGamma:frag ps_DisplayViewport:frag ps_DisplayGammaViewport:frag)
 if(ZD_VR)
-  zd_shader_library(zd/core/hand_screen ENTRIES ps_HandScreen:frag ps_ScopeScreen:frag)
+  zd_shader_library(zd/core/hand_screen ENTRIES ps_HandScreen:frag ps_ScopeScreen:frag ps_MapScreen:frag ps_PadSheet:frag ps_PadTab:frag)
   zd_shader_library(zd/vr/overlay ENTRIES vs_Controller:vert ps_Controller:frag vs_Panel:vert ps_Panel:frag vs_Laser:vert
     ps_Laser:frag)
   zd_shader_library(zd/core/eye_resolve ENTRIES ps_EyeResolve:frag)

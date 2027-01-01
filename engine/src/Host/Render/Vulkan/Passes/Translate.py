@@ -49,7 +49,7 @@ def translate(s):
     s = re.sub(r'\b\w+\.label = @.*?;', '', s)
     s = s.replace('@"','"').replace('@(', '(')
     s = re.sub(r'\.(contents|length)\b(?!\()', r'->\1', s)
-    s = re.sub(r'\b(\w+RT|viewportTarget|eyeDepth|displayTarget|gammaTarget|mask|miniShadow|kept|raw|accum|stencil_|frame|color|texture|tvViewCopy|planes\[i\])\.(width|height|pixelFormat)', r'\1->\2', s)
+    s = re.sub(r'\b(\w+RT|viewportTarget|eyeDepth|displayTarget|gammaTarget|padMap|mask|miniShadow|kept|raw|accum|stencil_|frame|color|texture|tvViewCopy|planes\[i\])\.(width|height|pixelFormat)', r'\1->\2', s)
     s = s.replace('image.mipmapLevelCount', 'image->mipmapLevelCount')
     # Receivers are identifiers, field expressions, or a call to shaderLibrary.
     pattern = r'\[([\w.>\-]+(?:\[\w+\])?(?:\([^\n]*?\))?)\s+([a-zA-Z]\w*)(?::((?:[^;\[\]]|\[[^\]]*\])*))?\](?=\s*[,;:?)])'

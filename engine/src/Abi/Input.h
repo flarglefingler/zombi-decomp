@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include "Gear/Math/Math.h"
 
 // io::Interface: the pad half of the exe's input interface (vtable 0xD14768), plus the mouse and
@@ -31,7 +33,7 @@ struct Hands {
     Gear::Mat4 aim;        // where it points
     Gear::Mat4 grip;       // in the fist, ahead along what it holds
     bool leftTracked = false;
-    Gear::Mat4 leftGrip;
+    Gear::Mat4 leftGrip, leftAim;
     bool leftHolds = false;  // it is closed on what is near
     Gear::Mat4 head;
     bool shove = false;  // both were pushed out ahead, this frame
@@ -43,8 +45,21 @@ struct Hands {
 // STR's viewport whose entries' positions are places in the world, which each eye projects for itself
 constexpr i64 kWorldTextViewport = 0x40;
 
+// Of the pad's screen, all around what is drawn on it: its glass goes on under the bezels
+constexpr f32 kPadMargin = 0.03f;
+
+// How much wider the backpack and the other applications are drawn on it, to its glass's sides: their movie leaves its own
+// empty
+constexpr f32 kPadMenuAcross = 1 / (1 - 2 * kPadMargin);
+
+// The tab's height, in parts of the screen's
+constexpr f32 kPadTabHeight = 0.11f;
+
 // What the gamecode has put in that hand
 enum class HandUse { Free, Pointing, Swinging, Scanning };
+
+// The Prepper pad as the map: not the player's or in the scanner's use, on the left hip, or in the left hand
+enum class HandPad { None, Worn, Held };
 
 // What the gamecode makes of the hands
 struct HandState {
@@ -52,16 +67,27 @@ struct HandState {
     bool arms = false;  // the first-person arms are on them
     bool both = false;  // the left one holds what the right one does
     bool scope = false;  // the head is behind its scope, whose picture the HandScreen is
-    Gear::Mat4 aim;     // the aim of what they hold, in the axes of the right one's
+    HandPad pad = HandPad::None;  // held, the HandScreen is its screen
+    bool padEdge = false;  // held, with the right hand at its free edge: closed there, that hand asks for the scanner
+    bool padMenu = false;  // held, with the backpack and the GamePad's other applications on its screen
+    bool points = false;  // the right hand is a finger at that screen
+    bool touches = false;  // on it, and not on the tab
+    f32 touchX = 0, touchY = 0;  // where, from its top left, 0 to 1
+    Gear::Mat4 aim;  // the aim of what they hold, in the axes of the right one's
 };
 
-// The scanner in that hand or the scope on its weapon, in the world: the screen, and the camera whose picture it shows. The
-// matrices' axes are the game's: the screen is seen looking ahead
+// The scanner in that hand, the scope on its weapon or the pad in the left one, in the world: the screen, and the camera
+// whose picture it shows (none for the pad: the minimap has its own). The matrices' axes are the game's: the screen is seen
+// looking ahead
 struct HandScreen {
     Gear::Mat4 screen;  // at its middle
     f32 width = 0, height = 0;
     Gear::Mat4 view;
     f32 fovY = 0;
+    // The pad's: how far down the backpack's sheet is over the map, 0 to 1, and the middle of the tab on its edge
+    f32 slide = 0;
+    std::optional<f32> tab;
+    bool tabBack = false;  // the one that closes it, inside the edge
 };
 #endif
 
@@ -123,7 +149,8 @@ public:
 #ifdef ZD_VR
     virtual const Hands& hands() const = 0;
     virtual void handStateSet(const HandState& state) = 0;
-    virtual void handScreenSet(const HandScreen& screen) = 0;  // while the hand's use is Scanning, or with `scope`
+    virtual void
+    handScreenSet(const HandScreen& screen) = 0;  // while the hand's use is Scanning, with `scope` or with the pad held
 #endif
 
 protected:

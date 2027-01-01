@@ -17,6 +17,10 @@ namespace {
 
 constexpr u32 kHandViewWidth = 960, kHandViewHeight = 600;  // the scanner's camera's picture, the shape of its screen
 constexpr u32 kScopeViewSize = 512;  // the scope's
+constexpr f32 kPadMargin = io::kPadMargin;
+constexpr f32 kPadInside[4] = {kPadMargin, kPadMargin, 1 - 2 * kPadMargin, 1 - 2 * kPadMargin};
+constexpr f32 kPadTabHalfWidth = 0.13f;  // of the screen's width
+
 // The game's scope model's textures, T_weaponCrossbowLensIronSight_DA.tex and T_weaponCrossbowLensIronSight01_DA.tex
 constexpr u32 kScopeGlass = 0xC5D0022A, kScopeChevron = 0xC5D002AB;
 
@@ -88,7 +92,10 @@ FrameStats Renderer::Impl::encodeEyes(const EyeView (&eyes)[2], f32 scale, const
 
     // Last, with the shadow maps and the visuals the eyes made: the eyes show the picture of the frame before
     for (const Display& display : displays)
-        if (display.handScreen) encodeHandScreen(display, handScreen, stats);
+        if (display.handScreen && display.handScreen->map)
+            encodePadScreen(display, handScreen, stats);
+        else if (display.handScreen)
+            encodeHandScreen(display, handScreen, stats);
 
     debug.noRemanence = savedRemanence;
     debug.occluders = savedOccluders;
@@ -138,8 +145,8 @@ void Renderer::Impl::encodeEyeResolve(id<MTLCommandBuffer> commandBuffer, MTLRen
     [encoder endEncoding];
 }
 
-// The HUD on a transparent image (16:9, premultiplied colours): the 2D layers in encode's order. The map's geometry is left
-// out: its view draws opaque over the whole rectangle
+// The HUD on a transparent image (16:9, premultiplied colours): the 2D layers in encode's order. The minimap's
+// geometry is left out, as its view draws opaque over the whole rectangle: with the pad on, it is on the pad's screen
 void Renderer::Impl::encodeHud(const Platform::FrameTarget& target) {
     id<MTLCommandBuffer> commandBuffer = (__bridge id<MTLCommandBuffer>)target.commandBuffer.native;
     MTLRenderPassDescriptor* output = (__bridge MTLRenderPassDescriptor*)target.pass.native;
@@ -230,6 +237,127 @@ void Renderer::Impl::encodeHandScreen(const Display& display, const Platform::Fr
     static constexpr f32 kWhole[4] = {0, 0, 1, 1};
     if (!display.fireRecorded.empty())
         encodeFire(commandBuffer, output, target.width, target.height, display.fireRecorded, kWhole, nullptr, nullptr);
+    mipmapsMake(commandBuffer, output);
+}
+
+// The backpack's tab on the pad's screen
+void Renderer::Impl::encodePadTab(id<MTLCommandBuffer> commandBuffer, const Platform::FrameTarget& target,
+                                  const Display::HandScreen& screen, std::span<const FireRecording> word) {
+    MTLRenderPassDescriptor* output = (__bridge MTLRenderPassDescriptor*)target.pass.native;
+    if (!padTabPass) {
+        MTLRenderPipelineDescriptor* descriptor = [MTLRenderPipelineDescriptor new];
+        descriptor.vertexFunction = [shaderLibrary("core/utils") newFunctionWithName:@"vs_Copy"];
+        descriptor.fragmentFunction = [shaderLibrary("zd/core/hand_screen") newFunctionWithName:@"ps_PadTab"];
+        descriptor.colorAttachments[0].pixelFormat = metalPixelFormat(kColorFormat);
+        descriptor.colorAttachments[0].blendingEnabled = YES;
+        descriptor.colorAttachments[0].sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
+        descriptor.colorAttachments[0].destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+        descriptor.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorOne;
+        descriptor.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+        NSError* error = nil;
+        padTabPass = [device newRenderPipelineStateWithDescriptor:descriptor error:&error];
+        if (!padTabPass) {
+            LOG_ERROR("pad tab pipeline: %s", error.localizedDescription.UTF8String);
+            return;
+        }
+    }
+
+    MTLRenderPassDescriptor* over = [output copy];
+    over.colorAttachments[0].loadAction = MTLLoadActionLoad;
+    const f32 uniforms[4] = {1.0f / displayGamma, 0, kPadMargin, kPadMargin};
+    const f32 sheet[8] = {
+        0.5f, *screen.tab, kPadTabHalfWidth, io::kPadTabHeight * 0.5f, screen.slide, screen.tabBack ? 1.0f : 0.0f, 0,
+        0};
+    id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, over, "vr: pad tab");
+    [encoder setRenderPipelineState:padTabPass];
+    [encoder setFragmentBytes:uniforms length:sizeof(uniforms) atIndex:0];
+    [encoder setFragmentBytes:sheet length:sizeof(sheet) atIndex:1];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder endEncoding];
+    encodeFire(commandBuffer, output, target.width, target.height, word, kPadInside, nullptr, nullptr);
+}
+
+// The pad's: the minimap as the game's picture in picture has it (its view of the floor plans, its movie, its texts), on the
+// pad's own ground instead of the TV's image. Without a view (jammed, or no map here) the ground alone
+void Renderer::Impl::encodePadScreen(const Display& display, const Platform::FrameTarget& target, FrameStats& stats) {
+    id<MTLCommandBuffer> commandBuffer = (__bridge id<MTLCommandBuffer>)target.commandBuffer.native;
+    MTLRenderPassDescriptor* output = (__bridge MTLRenderPassDescriptor*)target.pass.native;
+    if (!mapScreenPass || !padSheetPass) {
+        MTLRenderPipelineDescriptor* descriptor = [MTLRenderPipelineDescriptor new];
+        descriptor.vertexFunction = [shaderLibrary("core/utils") newFunctionWithName:@"vs_Copy"];
+        descriptor.fragmentFunction = [shaderLibrary("zd/core/hand_screen") newFunctionWithName:@"ps_MapScreen"];
+        descriptor.colorAttachments[0].pixelFormat = metalPixelFormat(kColorFormat);
+        NSError* error = nil;
+        mapScreenPass = [device newRenderPipelineStateWithDescriptor:descriptor error:&error];
+        if (!mapScreenPass) {
+            LOG_ERROR("map screen pipeline: %s", error.localizedDescription.UTF8String);
+            return;
+        }
+
+        descriptor.fragmentFunction = [shaderLibrary("zd/core/hand_screen") newFunctionWithName:@"ps_PadSheet"];
+        padSheetPass = [device newRenderPipelineStateWithDescriptor:descriptor error:&error];
+        if (!padSheetPass) {
+            LOG_ERROR("pad sheet pipeline: %s", error.localizedDescription.UTF8String);
+            return;
+        }
+    }
+
+    const u32 width = kHandViewWidth, height = kHandViewHeight;
+    handTargetsSwap();
+    ensureTargets(width, height);
+    if (!mapTarget) mapTarget = makeTarget(metalPixelFormat(kColorFormat), width, height);
+    if (display.scene) {
+        eyeView = true;
+        encodeLaterView(commandBuffer, display, display.camera, mapTarget, width, height, stats);
+        eyeView = false;
+    }
+
+    // The map and the backpack each in its own picture: the map's last one stays while the backpack comes down over it
+    const Display::HandScreen& screen = *display.handScreen;
+    if (!padMap || padMap.width != target.width || padMap.height != target.height) {
+        padMap = makeTarget(metalPixelFormat(kColorFormat), target.width, target.height);
+        padMenu = makeTarget(metalPixelFormat(kColorFormat), target.width, target.height);
+    }
+
+    const f32 across = screen.menu ? io::kPadMenuAcross : 1.0f;
+    const f32(&rect)[4] = display.rect;
+    const f32 uniforms[4] = {1.0f / displayGamma, display.scene ? 1.0f : 0.0f, kPadMargin, kPadMargin};
+    const f32 view[8] = {0.5f + (rect[0] - 0.5f) * across, rect[1], rect[2] * across, rect[3], 0, 0,
+                         screen.menu ? 0.0f : 1.0f,        0};
+    MTLRenderPassDescriptor* picture = [MTLRenderPassDescriptor renderPassDescriptor];
+    picture.colorAttachments[0].texture = screen.menu ? padMenu : padMap;
+    picture.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+    picture.colorAttachments[0].storeAction = MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, picture, "vr: pad picture");
+    [encoder setRenderPipelineState:mapScreenPass];
+    [encoder setFragmentBytes:uniforms length:sizeof(uniforms) atIndex:0];
+    [encoder setFragmentBytes:view length:sizeof(view) atIndex:1];
+    [encoder setFragmentTexture:mapTarget atIndex:0];
+    [encoder setFragmentTexture:depthRT atIndex:3];
+    [encoder setFragmentSamplerState:clampSampler atIndex:0];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder endEncoding];
+    handTargetsSwap();
+
+    const f32 inside[4] = {0.5f - kPadInside[2] * across * 0.5f, kPadInside[1], kPadInside[2] * across, kPadInside[3]};
+    const std::span<const FireRecording> players = display.fireRecorded;  // the tab's word is the last
+    encodeFire(commandBuffer, picture, target.width, target.height,
+               players.first(players.size() - (screen.tab ? 1 : 0)), inside, nullptr, nullptr);
+    if (display.scene)
+        encodeStr(commandBuffer, picture, target.width, target.height, display.strViewport, inside, nullptr, nullptr);
+
+    const f32 sheet[8] = {0, 0, 1, 1, screen.slide, 0, 0, 0};
+    encoder = beginPass(commandBuffer, output, "vr: pad screen");
+    [encoder setRenderPipelineState:padSheetPass];
+    [encoder setFragmentBytes:uniforms length:sizeof(uniforms) atIndex:0];
+    [encoder setFragmentBytes:sheet length:sizeof(sheet) atIndex:1];
+    [encoder setFragmentTexture:padMenu atIndex:0];
+    [encoder setFragmentTexture:padMap atIndex:1];
+    [encoder setFragmentSamplerState:clampSampler atIndex:0];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder endEncoding];
+
+    if (screen.tab) encodePadTab(commandBuffer, target, screen, players.last(1));
     mipmapsMake(commandBuffer, output);
 }
 

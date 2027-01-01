@@ -358,6 +358,12 @@ public:
     // 0x102ACC00: the close asked (+0x62A)
     void closeAsk() { close_ = true; }
 
+#ifdef ZD_VR
+    // The tab on the pad in the player's hand: whether the backpack may be opened, and the request, as Tab makes it
+    bool padOpens() const { return ready_ && hasBackpack_ && groupOneMayOpen(); }
+    void padOpen() { open_ = padOpens(); }
+#endif
+
     // 0x102AC8C0 (a container's open, docs/gameplay/loot.md 4): with the inventory present (+0x1A8),
     // dps_application_backpack and dps_application_backpack_all_items shown on player 2 (FIRe
     // vt+0x74), the inventory looting it (0x101FA320), the inventory asked (+0x650, +0x654 12) and

@@ -78,6 +78,16 @@ constexpr FingerPose kFingersRest[kFingers] = {
     {{0.68f, -0.69f, -0.29f}, {0.66f, 0.72f, -0.18f}, {4, 20, 10}},
 };
 
+// The index out and the others closed [I]
+constexpr FingerPose kFingersPoint[kFingers] = {
+    {{0.995f, -0.08f, -0.05f}, {-0.05f, 0.05f, -0.997f}, {0, 5, 4}},
+    {{0.97f, -0.02f, -0.26f}, {-0.25f, 0.04f, -0.97f}, {55, 85, 45}},
+    {{0.95f, 0.05f, -0.31f}, {-0.30f, -0.01f, -0.96f}, {58, 85, 45}},
+    {{0.94f, 0.14f, -0.33f}, {-0.30f, -0.09f, -0.95f}, {60, 85, 45}},
+    {{0.68f, -0.55f, -0.48f}, {0.56f, 0.82f, -0.15f}, {10, 35, 40}},
+};
+constexpr f32 kFingertip = 0.024f;  // metres past the last joint
+
 // On the scanner: the third-person body's in its action 351, the only one that holds the pad (measured in a run without a
 // headset; the first-person arms' has no place for it). Then the right hand on the pad, in the aim's axes
 constexpr FingerPose kFingersPad[kFingers] = {
@@ -279,6 +289,26 @@ Gear::Vec3 HandArms::palmOf(HandSide side, const Gear::Mat4& hand) {
            axisOf(hand, kAxisUp) * (side == kLeftHand ? -kPalmOut : kPalmOut);
 }
 
+Gear::Mat4 HandArms::handPointing(const Gear::Mat4& grip, const Gear::Mat4& aim) {
+    const Gear::Vec3 along = axisOf(aim, kAxisAhead);
+    Gear::Mat4 hand = frameOf(along, unit(across(axisOf(grip, kAxisAhead) * -1.0f, along), axisOf(aim, kAxisUp)), {});
+    axisSet(hand, kAxisPlace, axisOf(grip, kAxisPlace) - palmOf(kRightHand, hand));
+    return hand;
+}
+
+Gear::Vec3 HandArms::fingertip(const HumanPuppet& arms, const Gear::Mat4& hand) {
+    // The finger straight, as fingersPoint has it
+    const auto offset = [&](int joint) {
+        Gear::Mat4 local;
+        g_AIFunctionTable->SKL_LocalGet(arms.skeleton(), key(kArms[kRightHand].fingers[joint]), &local);
+        return axisOf(local, kAxisPlace);
+    };
+    const Gear::Vec3 second = offset(1), third = offset(2);
+    const Gear::Vec3 along = kFingersPoint[0].along;
+    const f32 length = std::sqrt(Gear::dot(second, second)) + std::sqrt(Gear::dot(third, third)) + kFingertip;
+    return hand.transformPoint(offset(0) + Gear::normalize({along.x, along.y, -along.z}) * length);
+}
+
 Gear::Mat4 HandArms::handOnPad(const Gear::Mat4& edge) {
     const auto inWorld = [&](Gear::Vec3 value) {
         return axisOf(edge, kAxisRight) * value.x + axisOf(edge, kAxisAhead) * value.y +
@@ -288,6 +318,29 @@ Gear::Mat4 HandArms::handOnPad(const Gear::Mat4& edge) {
     Gear::Mat4 hand = frameOf(along, unit(across(inWorld(kPadHandSide), along), axisOf(edge, kAxisUp) * -1.0f), {});
     axisSet(hand, kAxisPlace, axisOf(edge, kAxisPlace) - palmOf(kRightHand, hand));
     return hand;
+}
+
+Gear::Mat4 HandArms::eased(const Gear::Mat4& offset, f32 kept) {
+    const Gear::Mat4 none;
+    const auto row = [&](HandAxis axis) { return axisOf(none, axis) * (1 - kept) + axisOf(offset, axis) * kept; };
+    const Gear::Vec3 right = unit(row(kAxisRight), {1, 0, 0});
+    const Gear::Vec3 up = unit(Gear::cross(right, row(kAxisAhead)), {0, 0, 1});
+    Gear::Mat4 result;
+    axisSet(result, kAxisRight, right);
+    axisSet(result, kAxisAhead, Gear::cross(up, right));
+    axisSet(result, kAxisUp, up);
+    axisSet(result, kAxisPlace, axisOf(offset, kAxisPlace) * kept);
+    return result;
+}
+
+Gear::Mat4 HandArms::padHand(HandSide side, const Gear::Mat4& pad, Gear::Vec3 grip) {
+    // The left one is the right one across the pad's middle
+    const Gear::Vec3 right = axisOf(pad, kAxisRight);
+    const f32 across = side == kLeftHand ? 2 * Gear::dot(axisOf(pad, kAxisPlace) - grip, right) : 0;
+    Gear::Mat4 edge = pad;
+    axisSet(edge, kAxisPlace, grip + right * across);
+    const Gear::Mat4 hand = handOnPad(edge);
+    return side == kLeftHand ? mirrored(hand, pad) : hand;
 }
 
 Gear::Mat4 HandArms::mirrored(const Gear::Mat4& hand, const Gear::Mat4& middle) {
@@ -325,6 +378,8 @@ void HandArms::fingersAim(const HumanPuppet& arms, HandSide side) {
 }
 
 void HandArms::fingersPad(const HumanPuppet& arms, HandSide side) { fingersSet(arms, side, kFingersPad); }
+
+void HandArms::fingersPoint(const HumanPuppet& arms, HandSide side) { fingersSet(arms, side, kFingersPoint); }
 
 void HandArms::fingersRest(const HumanPuppet& arms, HandSide side) { fingersSet(arms, side, kFingersRest); }
 

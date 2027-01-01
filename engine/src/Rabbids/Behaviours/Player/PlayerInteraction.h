@@ -187,6 +187,9 @@ private:
     static constexpr i32 kStateClosing = 4;      // waiting for the camera's blend, then done
 
     i32 state_ = 0;            // +8
+#ifdef ZD_VR
+    bool onPad_ = false;  // on the pad in the player's own hand: no kneel, the view stays the player's
+#endif
 
     // The bag hidden, unlinked and let go (0x100FADD0's state 3, 0x100F8E00)
     void bagRelease(PlayableActor& actor);

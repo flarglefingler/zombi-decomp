@@ -7,7 +7,7 @@ cbuffer Overlay : SHADER_CBUFFER(1) {
     float4x4 place;
     float4 eye;
     float4 from;  // the laser's ends; the panel's half width and half height, and 1 for an opaque one, 2 for a scope
-    float4 to;    // w: the ribbon's width
+    float4 to;    // w: the ribbon's width; or a part of the panel, its corner and its size: left out of it, or shown alone (3)
 };
 
 // 32 bytes a vertex: the position, the normal, the uv
@@ -56,7 +56,8 @@ OverlayOut vs_Panel(uint id : SV_VertexID) {
 
 float4 ps_Panel(OverlayOut input) : SV_Target0 {
     const float2 uv = input.uv;
-    if (from.z == 0.0) return image.Sample(imageSampler, uv);
+    if (from.z == 3.0) return image.Sample(imageSampler, to.xy + uv * to.zw);
+    if (from.z == 0.0) return all(uv > to.xy) && all(uv < to.xy + to.zw) ? 0.0 : image.Sample(imageSampler, uv);
     // The scanner's screen is far smaller in the eye than its image: sixteen samples a pixel of a mipmap four times too large
     // keep its small print sharper than one of the right size
     const float2 x = ddx(uv), y = ddy(uv);

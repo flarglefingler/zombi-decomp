@@ -886,6 +886,9 @@ void DRCManager::groupOneStart(i32 type) {
     const CAM_PlayableActorCamera* camera = player_->camera();  // (0x100DF330(4): the game player's camera)
     sounds_.playItem(kGroupOneStartSound, false, camera ? camera->object : nullptr, 0, false,
                      i64(kSoundPlayFlags));  // 0x1003A180
+#ifdef ZD_VR
+    actor->handPadMenuStart();
+#endif
 
     // The macro map with the travel asked (+0x6C1): no behaviour (the manhole's interaction holds the
     // player)
