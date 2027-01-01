@@ -76,12 +76,12 @@ Places the original itself assumes one player (so co-op must touch them) [V]: `0
 
 | Address | Role | Port |
 |---|---|---|
-| `0x102A6A60` | EntityManager make-a-copy: **after creating the copy, if network enabled: `gamenet vt+0x58(objId)`** (register the new object for replication). A request for the entity itself (not a copy) is refused when this machine is not the master | `EntityManager.cpp:128` (single path) |
+| `0x102A6A60` | EntityManager make-a-copy: **after creating the copy, if network enabled: `gamenet vt+0x58(objId)`** (register the new object for replication). A request for the entity itself (not a copy) is refused when the development machine is not the master | `EntityManager.cpp:128` (single path) |
 | `0x102A71F0` | EntityManager request pump: budget of 5 units per frame; runs only when the network is off or `0x102D5860` (session ready) | yes |
 | `0x102A7310` | request callbacks: **each ready entity's handle `+0x198` is set from `gamenet vt+0x60(objId)`** (a 64-bit network id) instead of `OBJ_ObjRefGet` | yes (single path) |
 | `0x102A6C50` | make an entity handle: network enabled -> `gamenet vt+0x60(objId)`; else `OBJ_ObjRefGet(obj)` | no address cited |
 | `0x102A6CC0` | resolve a handle: network enabled -> `gamenet vt+0x64(id)`; else `SCR_ObjRefResolve` | `DamageInfo.cpp`/`Entity.h` (single path, comment says so) |
-| `0x1025CAA0` | Entity activation: its own make-ready request (`0x102A70E0`) only when the network is off or this machine is the master | yes (`Entity.cpp`) |
+| `0x1025CAA0` | Entity activation: its own make-ready request (`0x102A70E0`) only when the network is off or the development machine is the master | yes (`Entity.cpp`) |
 | `0x10237D60` | PlayerZombieSpawner: spawns only when the network is off or the session is ready, and (for the entity itself) on the master ("outside network games", docs/after-finishing/coop.md 2) | yes (`PlayerZombieSpawner.cpp`) |
 | `0x1029FF80` | AI manager/horde frame function: runs only on the master and with bit 6 clear | yes (`AIManager.cpp`, `AI_Horde.h`) |
 | `0x102FC640` | a spawner of the versus/RTS family (map type from `GF+0x88`, entity from `+0x24`/`+0x2C` lists): spawns only when network off or session ready, and on the master | no |

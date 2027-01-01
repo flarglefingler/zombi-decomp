@@ -30,6 +30,6 @@ Research spec for how ZOMBI runs from the boot to the credits: the campaign's mi
 **Death** opens the death screen; the game snapshots the survivor as next time's zombie (where he died, his inventory), and a key press loads the Safe House state of the current mission with the rebirth flag: the rebirth video plays and a new survivor wakes with the rebirth loadout (the bat, the Browning with 6 rounds) (death.md). After the Prepper's ending video (M16) the credits roll and the game reloads M17 with rebirth off: dying there ends the game (campaign.md 4).
 
 **Current coverage:** the systems above are implemented for their traced paths.
-The user reports play through M13, Save the Girl (2026-11-06). End-to-end coverage
+The maintainer reports play through M13, Save the Girl (2026-11-06). End-to-end coverage
 beyond it and the specific host/retail gaps remain in [flow/plan.md](flow/plan.md)
 and [../deviations.md](../deviations.md).

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A name-masked fingerprint of the compiled code: a pure rename or move says `identical`, a code change says `differs`.
 
-The facelift's strict check for waves 1 and 2 (docs/after-finishing/cleanup-plan.md, 7.3; docs/after-finishing/facelift-tools.md):
+The facelift's strict check for waves 1 and 2 (docs/after-finishing/facelift-tools.md):
 
     tools/cleanup_fingerprint.py snapshot before.json            fingerprint the objects of the current build
     <rename, move, rebuild: ninja -C engine/build -j2>

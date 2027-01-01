@@ -3,7 +3,7 @@
 
 One row per declared symbol (namespace, type, function or method definition, data member, constant, macro, file,
 folder) with where it is, its naming style, its length, and the best known ORIGINAL name for it and where that name
-comes from. The rename map of docs/after-finishing/cleanup-plan.md (section 4) starts from this CSV: a reviewer fills the
+comes from. The rename map of docs/names.csv starts from this CSV: a reviewer fills the
 `new_name` and `reason` columns, nothing is applied without a reviewed row.
 
     tools/cleanup_symbol_census.py --summary                 counts per kind, style, prefix and original-name source

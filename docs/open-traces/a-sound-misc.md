@@ -88,7 +88,7 @@ Done in this round (rows deleted from the open table; the commit and the check t
 
 ## Added by the untraced-items audit (2026-11-16)
 
-One row found by [../after-finishing/untraced-audit.md](../after-finishing/untraced-audit.md): the AI function table's slots the DLL calls and the engine leaves null.
+One row found by the untraced-items audit: the AI function table's slots the DLL calls and the engine leaves null.
 
 | ID | Where | Missing piece | Size | Module | Needs / related | Verification |
 |---|---|---|---|---|---|---|

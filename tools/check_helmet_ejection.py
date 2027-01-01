@@ -16,7 +16,7 @@ its sound parameter 10 to 0, item 0x1B through the sound helper). Checks, in bot
   plays the item. The set has a play limitation of 3 (steal the lowest frequency) and a maximum of 0, which
   SLib's admission (0x5C9030: the count 0 is already "full", and there is no other instance of the set to
   steal from) refuses in the exe as traced. It is the only set of the shipped data with a limitation of 1 to 4
-  and no maximum, and the engine admits it (deviations.md T323, known-bugs.md 239: the user hears the pop in
+  and no maximum, and the engine admits it (deviations.md T323, known-bugs.md 239: the maintainer hears the pop in
   retail). Without that deviation this check fails here.
 """
 

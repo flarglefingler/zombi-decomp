@@ -10,7 +10,7 @@ Read these in order (the repository's [CLAUDE.md](../CLAUDE.md) and [README.md](
 2. [conventions.md](conventions.md): how the code is organised, named and checked.
 3. [architecture.md](architecture.md): where things live (LyN's modules and the game's classes to folders, how a frame flows) and [glossary.md](glossary.md): the words.
 4. [engine.md](engine.md): build, run options, layout, tools, the renderer and shaders. [debug_switches.md](debug_switches.md) lists every `ZD_*` variable (generated).
-5. [roadmap.md](roadmap.md): the plan, the working rules for parallel agents and who owns which task.
+5. [roadmap.md](roadmap.md): how to work on it and what is still open.
 
 ## The ledgers (what differs, what is open)
 
@@ -19,7 +19,7 @@ Read these in order (the repository's [CLAUDE.md](../CLAUDE.md) and [README.md](
 | [deviations.md](deviations.md) | Every difference from the original: the permanent table, and the Temporary rows (`T`) for stand-ins still to be replaced |
 | [known-bugs.md](known-bugs.md) | The original's bugs that we reproduce |
 | [open-traces.md](open-traces.md) | Every "not mirrored / not traced" statement, sorted in five categories; the rows are in [open-traces/](open-traces/a-rendering.md) |
-| [after-finishing/marker-sweep.md](after-finishing/marker-sweep.md) | The current list of what is left that a player could see or hear, with each item's status (the older [marker-sweep.md](marker-sweep.md) is superseded) |
+| [after-finishing/marker-sweep.md](after-finishing/marker-sweep.md) | The current list of what is left that a player could see or hear, with each item's status |
 | [retail-checklist.md](retail-checklist.md) | What only the retail PC game can settle, in the order of the game |
 | [names.csv](names.csv) | The names register: every name that is ours, with its source and reason |
 
@@ -37,15 +37,15 @@ Read these in order (the repository's [CLAUDE.md](../CLAUDE.md) and [README.md](
 
 ## Developer tools and the original's developer features
 
-[debug_features.md](debug_features.md) (the retail game's own developer menus and flags, `ZD_DEBUG`), [demo_debug.md](demo_debug.md) and [wiiu_debug.md](wiiu_debug.md) (what the Wii U demo and build say about them), [wiiu_map.md](wiiu_map.md) (the Wii U build against the PC build), [recon.md](recon.md) (the first survey of the PC release), [performance_report.md](performance_report.md) and [performance_profiles.md](performance_profiles.md) (the measurements; the work is held back, [after-finishing/performance.md](after-finishing/performance.md)).
+[debug_features.md](debug_features.md) (the retail game's own developer menus and flags, `ZD_DEBUG`), [demo_debug.md](demo_debug.md) and [wiiu_debug.md](wiiu_debug.md) (what the Wii U demo and build say about them), [wiiu_map.md](wiiu_map.md) (the Wii U build against the PC build), [recon.md](recon.md) (the first survey of the PC release), [performance_report.md](performance_report.md) and [performance_profiles.md](performance_profiles.md) (the measurements; the plan is [after-finishing/performance.md](after-finishing/performance.md)).
 
-## After the faithful game
+## Ports, enhancements and design notes
 
-[after-finishing/README.md](after-finishing/README.md) is the index of the plans and records made around the faithful-game milestone: the facelift ([cleanup-plan.md](after-finishing/cleanup-plan.md), [target-structure.md](after-finishing/target-structure.md), [facelift-tools.md](after-finishing/facelift-tools.md)), wave 8 ([wave8-logging-parity.md](after-finishing/wave8-logging-parity.md)), the shader rewrite ([shader-rewrite.md](after-finishing/shader-rewrite.md)), the render thread ([render-thread.md](after-finishing/render-thread.md)), the data optimiser, the enhancements, co-op and the modding suite, and the docs cleanup ([docs-cleanup.md](after-finishing/docs-cleanup.md)).
+[after-finishing/README.md](after-finishing/README.md) lists the designs of everything that is ours rather than the original's (the Vulkan renderer, widescreen, the render thread, the developer console, the Windows and Linux ports, the data optimiser) and the tools that keep the code and its names consistent.
 
 ## Keeping the docs true
 
 - Docs are updated in the same commit as the code they describe ([conventions.md](conventions.md)).
 - `python3 tools/check_doc_paths.py --baseline docs/after-finishing/doc-paths-baseline.txt` finds a dead link or a path that no longer exists; the baseline may only shrink.
-- `python3 tools/doc_audit.py` counts the docs' sizes, the phrases that go stale with a status, the open roadmap rows and the docs no index links ([after-finishing/docs-cleanup.md](after-finishing/docs-cleanup.md)).
+- `python3 tools/doc_audit.py` counts the docs' sizes, the phrases that go stale with a status, the open roadmap rows and the docs no index links.
 - A doc whose status text is a plan, a date or a count says so with its date; where a later round changed it, the newest status line is the last one of the item.

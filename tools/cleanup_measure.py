@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Readability measurements for the cleanup (docs/after-finishing/cleanup-plan.md, section 1).
+"""Readability measurements for the cleanup.
 
 Reads engine/src (and, for the file census, tools/) and prints Markdown tables per area: files, lines,
 file sizes, over-fragmentation, function lengths, identifier lengths and abbreviations, naming style

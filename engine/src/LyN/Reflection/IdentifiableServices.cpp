@@ -214,7 +214,7 @@ void writeNode(std::vector<u8>& bytes, const ::reflx::Node& node) {
         // The vector reader (0xBB2570) reads the dimension byte and then skips one 4-byte size whatever the
         // byte says, without comparing it with the count; the fixed arrays' reader (0xBB2200) skips one
         // size per dimension. The writers (0xBB31B0, 0xBB3070) give a vector one dimension of its count. A
-        // vector an earlier host wrote empty has a dimension byte of 0 and its size word (the user's
+        // vector an earlier host wrote empty has a dimension byte of 0 and its size word (the maintainer's
         // shelter save's empty SequencerLD.details): read as retail reads it. More than one dimension is a
         // fixed multi-dimensional array, which no registered save record has.
         if (dimension > kMaxArrayDimensions) throw Gear::LoadError("reflection: unsupported array dimensions");

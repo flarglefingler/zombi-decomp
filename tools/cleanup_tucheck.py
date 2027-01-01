@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check one translation unit against the build, without ninja: its syntax, or its object code against the old object.
 
-The readability rewrite of wave 4 (docs/after-finishing/rewrite-brief.md) must not change what the compiler makes of a
+The readability rewrite of wave 4 must not change what the compiler makes of a
 file. This is the check a person (or an agent) runs after each edit, on the files they changed:
 
     tools/cleanup_tucheck.py --syntax FILE.cpp ...    the compiler's errors and warnings, nothing written (-fsyntax-only)

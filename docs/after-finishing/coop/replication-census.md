@@ -211,7 +211,7 @@ Paths are under `engine/src/Rabbids/`. "Count" is what a doc states (the source 
 | `MiniMap` | `UserInterface/GamePad/MiniMap/MiniMap.h` | L | 1 | GamePad application 11, the local player's. |
 | `DRCManager` | `UserInterface/GamePad/DrcManager/DRCManager.h` | L | 1 | The one GamePad (134 sites). Always the machine's own player's. |
 | `AppInventory` | `UserInterface/GamePad/AppInventory/AppInventory.h` | L,E | 1 | Own inventory screen and the loot screen. The loot screen's take changes the container (see `AI_InteractiveObjectCallback`). |
-| `AppMountedWeapon` | `UserInterface/GamePad/MountedWeapon/AppMountedWeapon.h` | L | 1 | The user's gun controls and camera (local). |
+| `AppMountedWeapon` | `UserInterface/GamePad/MountedWeapon/AppMountedWeapon.h` | L | 1 | The maintainer's gun controls and camera (local). |
 | `APPAim` | `UserInterface/GamePad/AppAim/APPAim.h` | L | 1 | GamePad application of the local player. |
 | `APPQuestItems` | `UserInterface/GamePad/APPQuestItems.h` | L | 1 | Local view of the profile's quest items; whose items count for missions is decided in C7 (coop.md 7: any player holds it). |
 | `APPMacroMap` | `UserInterface/GamePad/MacroMap/APPMacroMap.h` | L | 1 | Local view; the map's shortcut state is in the host's profile (the host's save): E on change if shared. |

@@ -267,7 +267,7 @@ class Mover(unittest.TestCase):
         self.assertIn("exists", out)
 
     def test_via_temp_case_only_folders_and_files(self):
-        """target-structure.md 3.4: case-only renames go through a temporary name; the include root's prefix follows."""
+        """Case-only renames go through a temporary name; the include root's prefix follows."""
         D = self.D
         pairs = []
         for f in ("pet_toy.h", "pet_toy.cpp", "other.cpp"):

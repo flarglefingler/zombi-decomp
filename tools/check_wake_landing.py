@@ -22,7 +22,7 @@ For each: the behaviour spans (0x23, 0x48, then 0x12 = the control handed back),
 0x48, before the control comes back), none from there to the hand-over; the puppet in the air (no ground
 report) all through the get-up with over 3 s of air time and on the ground again after it.
 
-RETAIL_LANDS says what the original does: it plays the landing (the user confirmed it in retail on 2026-11-12,
+RETAIL_LANDS says what the original does: it plays the landing (the maintainer confirmed it in retail on 2026-11-12,
 OT-1198), so the port does too. False would be the enhancement (no landing sound anywhere from the sleep to the
 hand-over; docs/after-finishing/enhancements.md). Uses the installed data and isolated save and config folders.
 """

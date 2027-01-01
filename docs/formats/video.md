@@ -352,7 +352,7 @@ House's `CineEVT_RTC_SafeHouse_Sleep` track 18 its `REBIRTH_Sleep_Cine.rdp`: the
 screen goes black before the cinematic camera stops and the survivor is
 teleported out of the bed, and comes back on the first-person get-up. The host
 ran the header's words until 2026-10-16 (its `0` word ended the script), so the
-sleeps had no fade (the user's report), nor any other cue that works on its
+sleeps had no fade (the maintainer's report), nor any other cue that works on its
 track's linked modifier (`eve::EventModifier::linkedModifier`,
 `Events/Tracks/Track.cpp`; [I, T108] the main world's rank is the host's combined
 list of the worlds' modifiers, as for SCR's packed references).

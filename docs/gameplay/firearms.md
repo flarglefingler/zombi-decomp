@@ -135,7 +135,7 @@ So with the bat and the pistol, **the wheel down takes the pistol out and the wh
 
 ### 3.1 The weapon controller's fire-arm path (`0x100F1A90`) [V]
 
-The press is read as for the bat ([melee.md](melee.md) 3.1): **only while action 7 (aim, the right mouse) is held**, action 6 (attack, the left mouse) just pressed (or held, for a continuous attack with rounds) is kept 0.3 s (`+0x8C`, `TIME_Elapsed`). Without the aim the left mouse is the push (action 9), with the pistol in hand as with anything else; so **on PC the pistol fires only while aiming** (no hip fire) [V `0x100F1F8C`..`0x100F2334`; the user's retail check, 2026-10-01]. With a press waiting, not in deep water (`0x10273F60`) and the weapon in use (`PA+0xDE0`) not hand-to-hand (vt+`0x120` null):
+The press is read as for the bat ([melee.md](melee.md) 3.1): **only while action 7 (aim, the right mouse) is held**, action 6 (attack, the left mouse) just pressed (or held, for a continuous attack with rounds) is kept 0.3 s (`+0x8C`, `TIME_Elapsed`). Without the aim the left mouse is the push (action 9), with the pistol in hand as with anything else; so **on PC the pistol fires only while aiming** (no hip fire) [V `0x100F1F8C`..`0x100F2334`; the maintainer's retail check, 2026-10-01]. With a press waiting, not in deep water (`0x10273F60`) and the weapon in use (`PA+0xDE0`) not hand-to-hand (vt+`0x120` null):
 
 ```
 fire = no shot handle (+0x88) and CanDo(0x20)
@@ -778,7 +778,7 @@ The SA80A2 (weapon type `0x14`), AK47 (`0x13`), UMP45 (`0xB`) and MP5 (`0xC`) ha
 
 **The rumble** [V code and data]. The shooting enter queues `m_Rumble_Shoot` for **every** shot (`0x102BE6B0` at `0x100557AF`, after the `m_ShootIsContinue` test that only skips the sound), so each round of a burst queues one: {priority 2, mode 1, force 1.0, 0.2 s; the MP5 0.3 s} for the four automatics, the same priority and mode as every gun's (the Browning's 0.7 / 0.2 s; the 870's 1.0 / 0.2 s; the rifles' 0.5 / 0.15 s). The manager ([../player.md](../player.md), The pad) sends a mode-1 pulse when it becomes the current one; with equal priorities a later shot never displaces the current pulse, and when it ends the last one queued becomes current and is sent for the time it has left, so a burst rumbles as a chain of pulses (the MP5: 300 ms at its first shot, then about 283 ms each time the current one ends). No rumble comes from a dry click (state 10's empty branch never reaches state `0xC`) nor from a pump or bolt's chambering (`0x5F` replays animations only).
 
-**The fire modes** (the user's report, 2026-10-08: no rumble while firing an automatic, no click from an empty one):
+**The fire modes** (the maintainer's report, 2026-10-08: no rumble while firing an automatic, no click from an empty one):
 
 | Mode | Guns | Shot rumble | Dry click |
 |---|---|---|---|
@@ -971,7 +971,7 @@ Retail comparisons still needed are listed below.
 9. Signal list 1006 in 34 (no reader); `PA` vt+`0x1E8` and `m_Reload_BlankShotBeforeForced` (no caller); `PA+0xDE8` bits 2 and `0x20`.
 10. `WE+0x628` (the cone's radius at the aim point) and `WE+0x5E8` have no reader found.
 
-**To check in retail** (the user's checks would settle these):
+**To check in retail** (the maintainer's checks would settle these):
 
 - **The start** (most important): a new game has no gun; the pistol comes from John Doe's bag after the bat (8 rounds, 9 spare, a first-aid kit); a reborn survivor starts with the bat out and the pistol at 6 rounds, no spare.
 - **The wheel**: down takes the pistol out, up the bat; up does nothing with only the bat.

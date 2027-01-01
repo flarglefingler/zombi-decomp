@@ -139,7 +139,7 @@ void PlayerController::targetsSet(f32 yaw, f32 pitch) {
 void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const ControlInput& input) {
     // 0x100EFA70. One function on purpose, about 480 lines: the file is built with -ffp-contract=off and the
     // function calls the vector helpers of Vector.h, so a cut into steps would change which copy of them the
-    // compiler inlines (docs/after-finishing/rewrite-brief.md, 4.1: `BehaviourPairedAction::align`)
+    // compiler inlines (`BehaviourPairedAction::align`)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 dt = ai.TIME_GetDT();
     const RotationTweakData& tweak = actor_.rotationTweak();

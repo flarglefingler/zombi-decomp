@@ -572,7 +572,7 @@ void OBJ_PosSetCut(OBJ* object, const Gear::Vec3* position) {
 
         // The flag is OFF by default until a retail timing of a straight walk settles it (OT-1195):
         // with it the player's 3.0 m/s keyboard walk covers 3.31 m/s (about 10% faster than the
-        // retail feel the user has verified in play); ZD_CUT_SKIP_REST=1 sets it as the trace says
+        // retail feel the maintainer has verified in play); ZD_CUT_SKIP_REST=1 sets it as the trace says
         // (docs/engine.md, docs/open-traces/a-physics-world.md)
         static const bool flagOn = Gear::switchGet("ZD_CUT_SKIP_REST") != nullptr;
         if (flagOn) dynamics->dyn.flagsSet(LyN::Dynamics::flag::SkipRest, 0);

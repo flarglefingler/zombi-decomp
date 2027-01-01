@@ -45,7 +45,7 @@ Crows and rats are **cinematic props, not AI creatures**. The DLL has one animal
 
 ## 4. What ours did wrong and what changed
 
-Failure classes found by running every one of the 107 events headless (`--fauna`, the player started in each event's zone; 2026-11-10; a second round the same day after the user's report on the rat and melee), counts over 141 crows and 96 rats:
+Failure classes found by running every one of the 107 events headless (`--fauna`, the player started in each event's zone; 2026-11-10; a second round the same day after the maintainer's report on the rat and melee), counts over 141 crows and 96 rats:
 
 | Class | Animals | Cause | Fix |
 |---|---|---|---|

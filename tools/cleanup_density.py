@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How dense the code is: blank lines, long unbroken runs, lines that hold several statements.
 
-The facelift's wave 1b measure (docs/after-finishing/cleanup-plan.md, section 12). Per top-level folder of
+The facelift's wave 1b measure. Per top-level folder of
 `engine/src` (abi, gear, lyn, rabbids, host) and in total:
 
   lines        all lines of the .h/.cpp/.mm/.hpp/.inl files

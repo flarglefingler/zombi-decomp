@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The facelift's target map: where every file of engine/src goes (docs/after-finishing/target-structure.md).
+"""The facelift's target map: where every file of engine/src goes.
 
 The map is the committed CSV (docs/after-finishing/target-structure.csv). It was generated from the tree as it was
-before wave 2 and reviewed on 2026-11-16 (target-structure.md, "Map review"); since then it is edited by hand and the
+before wave 2 and reviewed on 2026-11-16; since then it is edited by hand and the
 generator below (`csv`, `check`, `counts`, `areas`, `tree`, `small`, `modules`, `behaviours`) no longer runs: it reads
 the lowercase folders `lyn rabbids host` that wave 2c renamed. What runs on the committed map:
 

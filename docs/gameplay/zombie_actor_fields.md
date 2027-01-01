@@ -1,6 +1,6 @@
 # rabbids::BunnyActor: the field map
 
-What every field of `rabbids::BunnyActor` (`0xDDE20F06`, size `0xEF8`, registration `0x1009BF30`, vtable `0x10324760`) is, who writes it, who reads it, and where ours has it. The code names the fields by their reflection names and by `// +0xNNN` comments; this is the whole region in one place, written for the marker sweep's lane L8 ([marker-sweep.md](../marker-sweep.md), A-24; OT-0325, OT-0350) [V DLL and data, 2026-11-13].
+What every field of `rabbids::BunnyActor` (`0xDDE20F06`, size `0xEF8`, registration `0x1009BF30`, vtable `0x10324760`) is, who writes it, who reads it, and where ours has it. The code names the fields by their reflection names and by `// +0xNNN` comments; this is the whole region in one place, written for the marker sweep's lane L8 (the first marker sweep, A-24; OT-0325, OT-0350) [V DLL and data, 2026-11-13].
 
 ## 1. How it was traced
 

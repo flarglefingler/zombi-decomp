@@ -121,7 +121,7 @@ def main():
         real_shots(folder)
 
 
-# The user's real sequence (2026-11-10): a real pistol bullet through the head from outside the zone (the bullet's
+# The maintainer's real sequence (2026-11-10): a real pistol bullet through the head from outside the zone (the bullet's
 # own paf, the hit's body part, the cut and the rope's release; no injected paf), the player running up and pressing
 # E at once, at the frame times of a slow machine too, with ZD_LOOT_TRACE=1 so that the loot flow's every step is
 # printed (docs/gameplay/loot.md 9). `--fps 30` is the 33 ms frames of the report. Each case checks the whole chain.
