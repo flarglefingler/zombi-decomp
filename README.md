@@ -12,6 +12,10 @@ You’ll need your own PC copy of ZOMBI. The game data isn’t included.
 
 You can also put `Data` next to the executable or app before launching to skip the prompt.
 
+## Report a problem
+
+Found a bug? [Open an issue](https://github.com/flarglefingler/zombi-decomp/issues) on GitHub. Say what happened, where in the game it was and which system you play on.
+
 ## Build
 
 - [Windows](docs/build.md#windows)
