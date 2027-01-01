@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Paragraphing: blank lines (and one comment move) by safe, deterministic rules; no code token ever changes.
 
-The facelift's wave 1b (docs/after-finishing/cleanup-plan.md, section 12). The rules are separate passes, each one
+The facelift's wave 1b. The rules are separate passes, each one
 switchable (`--rules`), each one testable (tools/test_cleanup_tools.py), each one applied as its own commit:
 
   trailing      a code line whose trailing `//` comment makes it longer than 120 columns (the code alone fits): the

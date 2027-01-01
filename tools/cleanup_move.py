@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Move files and folders with their references: `git mv`, `#include` lines, CMake lists, scripts and docs.
 
-The move half of the facelift (docs/after-finishing/cleanup-plan.md, 7 and wave 1; docs/after-finishing/facelift-tools.md).
+The move half of the facelift (docs/after-finishing/facelift-tools.md).
 Symbols are renamed by tools/cleanup_rename.py; this moves the places they live in.
 
     tools/cleanup_move.py --dry-run                       every approved file/folder row of docs/names.csv
@@ -26,7 +26,7 @@ What it does, in this order:
      without `engine/src/`, and in every include-root form (`rabbids/music/music_player.h`), whole-path (a name that
      continues is not a match). Docs and source comments are only rewritten with `--docs rewrite` / `--comments
      rewrite`; with `report` they are listed. docs/names.csv is never touched (it records the old paths).
-  3b. `--via-temp` (wave 2c, target-structure.md 3.4): macOS file systems are case-insensitive, so `lyn` to `LyN` is
+  3b. `--via-temp` (wave 2c): macOS file systems are case-insensitive, so `lyn` to `LyN` is
      refused unless asked for. With the option the case-only renames are made in two `git mv`s with a temporary name
      (`x` to `x.zdtmp` to `X`; git records one rename): the folders first, top-down (they are found from the file
      moves: a folder whose whole path differs from its new path only in case), then the files. Every other case-only
@@ -453,7 +453,7 @@ def main(argv=None):
                 pos = e
             out.append(text[pos:])
             cc.write(f, "".join(out))
-        # the case-only folders first, through a temporary name (target-structure.md 3.4); a child's path is then
+        # the case-only folders first, through a temporary name; a child's path is then
         # written with its parent's new spelling
         done_dirs = []
         for old, new in plan.case_dirs:

@@ -20,6 +20,17 @@ You can also put `Data` next to the executable or app before launching to skip t
 
 Windows and Linux use Vulkan. macOS uses Metal by default, with Vulkan available through MoltenVK.
 
+## Branches
+
+- `enhancements`: the main branch, a polished version of the game
+- `coop`: co-op campaign
+- `vr`: PCVR support
+- `pc-base`: the finished decompilation the other branches build on, without any later enhancements
+
 ## Agents
 
 AI agents should read [AGENTS.md](AGENTS.md) before making changes.
+
+## License
+
+The project's own code is under [GPL-3.0](LICENSE). That doesn't cover Ubisoft's names, logos, artwork or screenshots, or the components in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This is an unofficial fan project, not affiliated with or endorsed by Ubisoft.

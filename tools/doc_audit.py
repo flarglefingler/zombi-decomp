@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The docs audit's numbers (docs/after-finishing/docs-cleanup.md): sizes, stale status wording, open roadmap rows,
+"""The docs audit's numbers: sizes, stale status wording, open roadmap rows,
 docs that no index links to, dated mentions.
 
     tools/doc_audit.py                 the numbers of the working tree

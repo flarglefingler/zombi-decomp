@@ -49,7 +49,7 @@ PLACES = [
 ]
 
 # The door of the second level: the player starts in the hall at DOOR_START facing the door and opens it (E at frame 30,
-# open at frame 87); at 3 s she is put where a player stands who has just come through (the user's report: feet
+# open at frame 87); at 3 s she is put where a player stands who has just come through (the maintainer's report: feet
 # 109.280 47.231 15.000, yaw -50.4), at 6 s in the middle of the room and at 9 s back in the hall beside the door
 DOOR_WOG = "M08_RavensFlattoRavensFlatSASS"
 DOOR_START = "108.7,49.6,15,-90"

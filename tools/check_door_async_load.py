@@ -7,7 +7,7 @@ initialised (its init, `0x101BDFA0`, reads the save's record and restores the lo
 object passes: its first update found its locks' mask changed from the empty one and wrote the record
 (`0x10152090` -> `0x101BFB20`) with the locks as they stood before the restore, so the door's init then read its own
 default record: the unlocked padlock, hack and card doors came back locked, the digicode doors drew their code again
-and the next save wrote it all down (the user's 2026-11-14 save). The headless mode commits in one step and never
+and the next save wrote it all down (the maintainer's 2026-11-14 save). The headless mode commits in one step and never
 showed it. `ZOMBI --front-end-play-async` loads as the window does.
 
 Part 1 makes a save with the game's own tools (the Nursery's hack door scanned and hacked in M12, a bed's save in the

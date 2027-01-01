@@ -1,17 +1,17 @@
 # The Windows and Linux ports: the platform layer (2026-12-07)
 
-> **Status 2026-12-07.** The platform layer of the Windows and Linux ports is written and **compiled**, and **never run**: this
-> Mac has neither a Windows nor a Linux machine, so nothing here has been started once. The portable engine, the gamecode
-> library, the host and every tool compile and link for Windows (mingw-w64, from this Mac) and for Linux (clang and lld against
-> a Debian 12 sysroot, from this Mac). The program opens a window without a picture until a renderer backend is wired in (the
+> **Status 2026-12-07.** The platform layer of the Windows and Linux ports is written and **compiled**, and **never run**: the
+> work was done on a Mac alone, so nothing here had been started once. The portable engine, the gamecode
+> library, the host and every tool compile and link for Windows (mingw-w64, from the development Mac) and for Linux (clang and lld against
+> a Debian 12 sysroot, from the development Mac). The program opens a window without a picture until a renderer backend is wired in (the
 > Vulkan one, [vulkan-backend.md](vulkan-backend.md)); section 5 is the checklist for the person who has the machines, section 6 is
 > every assumption nobody could check.
 > Nothing in the game's behaviour changed: the macOS build is the one it was (section 7).
 >
-> **Linux was never run by anyone, and the user has no Linux machine.** It is compiled (cross build) and that is all; there is no
+> **Linux was never run by anyone, and the maintainer has no Linux machine.** It is compiled (cross build) and that is all; there is no
 > Linux ARM64 target and none is planned. **Windows** is the target that will be tried: first perhaps in a Windows on ARM virtual
-> machine on the user's Mac (it runs the x64 build through Windows' own emulation), then on a friend's real x64 PC. Section 5.0 is
-> the zip for him and the user's own notes for the virtual machine.
+> machine on the maintainer's Mac (it runs the x64 build through Windows' own emulation), then on a tester's real x64 PC. Section 5.0 is
+> the tester's zip and the maintainer's own notes for the virtual machine.
 
 ## 1. What was done
 
@@ -34,7 +34,7 @@
 | Packaging | `Host/Platform/Windows.cmake`, `Linux.cmake`, `Host/Platform/Sdl/SdlPlatform.cmake` | `build/app/` holds the program, the gamecode library, FFmpeg's libraries and `resources/`; `ninja zombi_data` links the game's Data into it (a symbolic link, a junction on Windows) |
 | The Windows manifest | `Host/Platform/Windows/ZOMBI.manifest`, `ZOMBI.rc` | UTF-8 as the active code page, paths longer than 260 characters, per-monitor DPI |
 
-The structure follows [wave6-platform-layout.md](wave6-platform-layout.md): `Platform/Windows/` and `Platform/Linux/` carry the same file
+The structure follows the platform layout notes: `Platform/Windows/` and `Platform/Linux/` carry the same file
 names as `Platform/MacOS/` where the job is the same, and `Windows.cmake` and `Linux.cmake` stand beside `MacOS.cmake`, picked by
 `if(WIN32)` and `elseif(UNIX)` after `if(APPLE)`. What Windows and Linux share is `Platform/Sdl/`, not copied twice; macOS shares
 `SdlInput.cpp` and `SdlFatalBox.cpp` with them and keeps its own window (Cocoa and Metal).
@@ -87,7 +87,7 @@ textured quads over the finished frame. The atlas and its layout are the CoreTex
 
 ## 4. How it was built here, with what result
 
-Everything below ran on this Mac (macOS 27, Apple silicon) on 2026-12-07, in build folders of the worktree (`engine/build-win`, `engine/build-linux`,
+Everything below ran on the development Mac (macOS 27, Apple silicon) on 2026-12-07, in build folders of the worktree (`engine/build-win`, `engine/build-linux`,
 `engine/build-mac`, all git-ignored).
 
 ### 4.1 Windows (mingw-w64 GCC 16.2, UCRT, x86-64)
@@ -104,7 +104,7 @@ ninja -C engine/build-win
 cross compiler) and the tools (`zd_dump.exe`, `zd_scene.exe`, ...). `ZOMBI.exe` imports only Windows system DLLs, FFmpeg's and the UCRT: libgcc, libstdc++ and winpthreads are linked
 in statically. SDL3 builds with WASAPI, DirectSound, XInput, RawInput, HIDAPI and the Windows window driver.
 
-**FFmpeg's DLLs and winpthreads.** The first package for a friend failed to start under Wine (CrossOver, on this Mac): exit 53 and nothing printed, even for `--list-switches`. `avutil-61.dll` imported
+**FFmpeg's DLLs and winpthreads.** The first package failed to start under Wine (CrossOver, on the development Mac): exit 53 and nothing printed, even for `--list-switches`. `avutil-61.dll` imported
 `libwinpthread-1.dll` (the GCC runtime that mingw's GCC links in; FFmpeg's own threads are Windows threads) and the zip did not hold it; a real Windows PC would have shown "libwinpthread-1.dll was not found".
 The fix is at the root: `LyN/Bink/Ffmpeg.cmake` configures FFmpeg with `--extra-ldflags="-static-libgcc -static"`, the flags the program and `rabbids.dll` already had (`engine/cmake/mingw-w64-x86_64.cmake`), so no DLL of the package imports
 winpthreads any more. **Wine's exit 53 means a DLL the program imports was not found** (the loader fails before any code of ours runs, and the CrossOver wrapper prints nothing); on Windows it is the box "<name>.dll was not found".
@@ -146,7 +146,7 @@ See section 7.
 
 ### 4.4 The FreeType text renderer, run natively
 
-The renderer was also compiled and run on this Mac (a harness of a few lines, outside the repository, against Homebrew's FreeType 2.14.3 and the embedded
+The renderer was also compiled and run on the development Mac (a harness of a few lines, outside the repository, against Homebrew's FreeType 2.14.3 and the embedded
 font): it builds the 320 x 140 atlas, measures the font (a 10-pixel advance at 16 pixels, a 22-pixel line), lays out
 a line with arrows, Greek letters, a triangle, the full block and a Latin-1 character, and emits the quad list and one atlas that the harness
 dumped and looked at. That checks the renderer's logic and the font's coverage; it does not check FreeType 2.14.1 built by our CMake, nor the backend's use of the atlas.
@@ -200,7 +200,7 @@ What lies behind those lines, for whoever helps him:
 - **What to try and report**, in this order, stopping where it stops: it starts (a window opens, even with no picture: the renderer is the null one until the Vulkan backend lands); the log file exists; the menu or the first screen
   is reached; a new game starts; five minutes of play; full screen on and off; the window resized; sound; a pad if there is one; quitting by the window's close button. For each: passed, or the text of the box
   and the log file.
-- **For the user's own run in a virtual machine**: the same zip. To keep the machine's real files out of the way, start `ZOMBI.exe` from a command prompt with `set ZD_SAVE_DIR=C:\zd-test\save` and
+- **For the maintainer's own run in a virtual machine**: the same zip. To keep the machine's real files out of the way, start `ZOMBI.exe` from a command prompt with `set ZD_SAVE_DIR=C:\zd-test\save` and
   `set ZD_CONFIG_DIR=C:\zd-test\config` first, and `ZOMBI.exe --data "\\Mac\...\Data"` (or the shared folder's path as the virtual machine shows it) so the 21 GB are not copied. The log files go to `%APPDATA%\zdecomp\logs` of the
   virtual machine's user. In a Windows on ARM virtual machine the x64 exe runs under emulation (Windows 11 on ARM has the x64 emulation; use that, not Windows 10 on ARM). [I]
 
@@ -263,19 +263,19 @@ Each of these is an assumption of ours, not a trace of the original, and is in [
 4. **Audio**: the stream's callback size, the device's rate conversion and the underrun behaviour; the failure codes (`6000`, `6001`, `6017`) are our mapping [I] as on macOS.
 5. **The folders**: the paths the Known Folder API returns on a given Windows, the XDG variables on a given distribution; `%APPDATA%` is Roaming (the saves would follow a roaming profile).
 6. **The reads of the archives on Windows**: `ReadFile` with an `OVERLAPPED` offset on a handle opened without `FILE_FLAG_OVERLAPPED`, in pieces of at most 1 GiB (the 21 GB game's biggest archives): the offset form is the documented way to do `pread` on Windows.
-7. **FFmpeg**: configure flags for mingw (`--target-os=mingw32`) and Linux cross builds (`--target-os=linux`); built without assembly when `nasm` is absent (this Mac has none): slower Bink decoding, same output. The DLL and
+7. **FFmpeg**: configure flags for mingw (`--target-os=mingw32`) and Linux cross builds (`--target-os=linux`); built without assembly when `nasm` is absent (the development Mac has none): slower Bink decoding, same output. The DLL and
    `.so` names (`avformat-63.dll`, `libavformat.so.63`) are the pinned release's major versions.
 8. **Run paths**: DT_RPATH (`--disable-new-dtags`) rather than DT_RUNPATH so that FFmpeg's libraries find each other beside the program; on Windows the DLLs beside the executable.
 9. **DejaVu's glyphs** are not Menlo's: the overlay text looks different (same cell size, same layout, a different face). The atlas holds the same characters; that every one has a glyph was checked (4.4).
-10. **FreeType's rendering**: the atlas is rasterised with `FT_LOAD_TARGET_NORMAL` (anti-aliased) or, for the status overlay's `crisp` text, `FT_LOAD_TARGET_MONO` (the hinted outline, hard pixels); how either looks was seen as an image from the harness on this Mac only.
+10. **FreeType's rendering**: the atlas is rasterised with `FT_LOAD_TARGET_NORMAL` (anti-aliased) or, for the status overlay's `crisp` text, `FT_LOAD_TARGET_MONO` (the hinted outline, hard pixels); how either looks was seen as an image from the harness on the development Mac only.
 11. **`SDL_UNIX_CONSOLE_BUILD`** was used for the cross build only; a normal Linux build uses the real video drivers.
 12. **Thread names, main-thread test and the stack walk** (`Gear/Core/Portable.cpp`): `isMainThread` on Windows is "the thread that ran static initialisation"; the Windows backtrace is `CaptureStackBackTrace` without symbols.
 13. **The GUI subsystem on Windows**: `ZOMBI.exe` is built with `-mwindows` (`WIN32_EXECUTABLE` in `Platform/Windows.cmake`), so no console window opens beside the game, and `main` starts with `Host::Platform::attachParentConsole` (`Platform/Windows/Console.cpp`: `AttachConsole(ATTACH_PARENT_PROCESS)`, and `CONOUT$` or `CONIN$` for each of standard input, output and error that the process was started without; a redirected stream keeps its own). The log file is written as before. Seen under Wine only (`--list-switches` prints on the terminal, exit 0); on Windows itself nobody has seen it, and `cmd` returns to its prompt before a GUI program ends, so the text of a tool mode may appear after the prompt (`start /wait`, or a redirect, avoids that). The tools (`zd_dump.exe`...) keep the console subsystem. [I]
-14. **No code signing, installer or icon** for Windows; no `.desktop` file or icon for Linux. The icon is the user's (`engine/assets/appIcon.png`, uncommitted).
+14. **No code signing, installer or icon** for Windows; no `.desktop` file or icon for Linux. The icon is `engine/assets/appIcon.png`.
 15. **Big-endian, 32-bit, Linux on ARM and a native Windows on ARM build**: nothing was considered; the targets are x86-64 only (Windows on ARM runs the x64 build by emulation, [I]; the native build is in 4.1, not made).
 16. **The `Presenter` and `TextBatch` interfaces**: designed from [vulkan-backend.md](vulkan-backend.md) 3.9, 3.10 and 7 (V5, V7) before the backend exists, and adapted to the merged V1 seams (`DeviceHandle`, `FrameTarget`, `CommandBufferHandle`, `TextureHandle`, `PixelFormat`); they compile against them, nothing draws through them; the backend's author may change them.
-17. **The package**: the zip was made on this Mac and never opened on Windows; `strip --strip-unneeded` on the PE files, the zip's layout, the README's CRLF lines, and everything in 5.0 about SmartScreen and an antivirus are assumptions. The first-run box (no Data folder) is compiled, not seen.
-18. **Linux, by decision**: never run by anyone and not to be, for now: the user has no Linux machine, so section 5.2 is for a third person who may never come.
+17. **The package**: the zip was made on the development Mac and never opened on Windows; `strip --strip-unneeded` on the PE files, the zip's layout, the README's CRLF lines, and everything in 5.0 about SmartScreen and an antivirus are assumptions. The first-run box (no Data folder) is compiled, not seen.
+18. **Linux, by decision**: never run by anyone and not to be, for now: the maintainer has no Linux machine, so section 5.2 is for a third person who may never come.
 
 ## 7. The macOS build is unchanged
 

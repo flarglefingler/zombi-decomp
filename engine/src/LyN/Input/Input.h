@@ -71,7 +71,7 @@ i64 IO_MouseButtonJustReleased(i64 buttonMask);  // 586, 0x6BDF00 -> 0x45F040
 // or the keyboard's while a pad is connected (docs/deviations.md T356). The exe and the DLL keep no
 // such state: no code was found that clears a registered pad's "in use" flag (io::Interface vt+0x5C
 // and +0x60 are called only with 1 and, at a start screen's press, the chosen pad); the rule comes
-// from the retail game as the user played it (a pad plugged in and untouched shows the pad's glyph
+// from the retail game as the maintainer played it (a pad plugged in and untouched shows the pad's glyph
 // at the start screen; after the keyboard has been used the prompts show the keyboard's keys, and
 // the next time a prompt is shown after the pad was used, the pad's button).
 enum class LastDevice { None, Keyboard, Pad };

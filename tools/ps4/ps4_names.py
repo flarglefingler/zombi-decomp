@@ -45,7 +45,7 @@ NAMESPACE_FOLDER = {
     "savegame": "savegame", "bootEnvironment": "boot_environment", "navigation": "navigation", "physics": "physics",
     "reflx": "reflx", "ai": "ai", "FIRe": "fire", "bink": "bink", "snl": "snd", "snf": "snd", "snk": "snd", "slib": "snd",
     "big": "big", "io": "io", "mth": "mth", "Pilot": "pilot", "CameraTracker": "cam"}
-LYN_FOLDER = {  # the old module folder names (this study speaks of them) to the folders of wave 2c (target-structure.md 4)
+LYN_FOLDER = {  # the old module folder names (this study speaks of them) to the folders of wave 2c
     "act": "Actions", "ai": "AiNative", "ani": "Animation", "big": "BigFile", "bink": "Bink", "boot_environment":
     "BootEnvironment", "cam": "Camera", "cob": "CollisionObject", "crt": "CRuntime", "dyn": "Dynamics", "edgeanim":
     "EdgeAnimation", "eve": "Events", "fire": "FIRe", "io": "Input", "k3d": "K3D", "lyn": "UserManager", "mot":

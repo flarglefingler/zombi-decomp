@@ -11,7 +11,7 @@ The port wrote `complete` for them all, so after the Circus `SEQSAV_Kill_M14_Act
 `SEQSAV_Kill_M14`, which switches the arena's scripts off) restored without it: back in a Church state of mission 14
 (`M14_ChurchSewerSASS`, the states between the Circus and the start of mission 15) the arena's scripts ran again, the
 Prepper talked as if the bag had just been taken ("I don't know how the hell you got out of there alive...") and the
-waves' zombies came (the user's report of 2026-11-14).
+waves' zombies came (the maintainer's report of 2026-11-14).
 
 Part 1 plays the arena's end in `M14_ChurchSewerSASStoChurchSewer` (the player in the arena, mission 14 objective 1
 validated: `SEQSAV_Kill_M14_Activator`'s sequence completes), sleeps in the Safe House, and reads the file: the record is

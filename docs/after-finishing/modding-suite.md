@@ -1,14 +1,14 @@
 # The modding suite
 
-[README.md](README.md) has this folder's rules. This is the plan for the roadmap's Phase 3 item "the patch layer and mod support" ([../roadmap.md](../roadmap.md)).
+[README.md](README.md) has this folder's rules. This is the plan for the patch layer and mod support.
 
-## The idea (the user, 2026-10-17)
+## The idea (2026-10-17)
 
 The idea is a tool in the spirit of OpenIV:
 - browse and edit what's inside the game's archives;
 - mount mod content over the game's data without changing the game's files.
 
-Claude or Codex builds it once the decomp is up to par with retail. It is also how new content gets in, such as new animations for co-op's other players ([coop.md](coop.md)).
+It comes after the decompilation is up to par with retail. It is also how new content gets in, such as new animations for co-op's other players ([coop.md](coop.md)).
 
 ## What we already have
 
@@ -57,7 +57,7 @@ Claude or Codex builds it once the decomp is up to par with retail. It is also h
 
 ## The direction after the milestone (2026-10-26)
 
-The user wants a real game editor once the decomp is done, rather than an archive manager. A trial .NET/Avalonia archive browser (ZOMBI Manager 2) was built and then deleted at the user's request: archive-level editing isn't how they want mods made.
+The goal is a real game editor, rather than an archive manager. A trial .NET/Avalonia archive browser (ZOMBI Manager 2) was built and then dropped: archive-level editing isn't how mods should be made.
 
 What it proved, for whoever builds the editor:
 - every one of the 531 PC archives reads back with identical contents after a rewrite;

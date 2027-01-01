@@ -1,6 +1,6 @@
 # Retail checklist
 
-Every check that only the retail PC game can settle, in one place, grouped by where you stand in the game so a sitting needs as few saves and levels as possible. Written 2026-11-14 from [marker-sweep.md](marker-sweep.md) section 4, [open-traces/c.md](open-traces/c.md) (every C row, including OT-1208 and OT-1212 to OT-1217), the retail lines of [known-bugs.md](known-bugs.md), [deviations.md](deviations.md), [roadmap.md](roadmap.md) and the specs they point to, and the reports of the last sessions.
+Every check that only the retail PC game can settle, in one place, grouped by where you stand in the game so a sitting needs as few saves and levels as possible. Written 2026-11-14 from the first marker sweep section 4, [open-traces/c.md](open-traces/c.md) (every C row, including OT-1208 and OT-1212 to OT-1217), the retail lines of [known-bugs.md](known-bugs.md), [deviations.md](deviations.md), [roadmap.md](roadmap.md) and the specs they point to, and the reports of the last sessions.
 
 Why the checks exist: the rule is "match the original" ([fidelity.md](fidelity.md)). Where the exe, the DLL and the data are fully traced, our code mirrors them and nothing needs checking. A check is here when the trace is done but the retail game's own look, sound or timing could differ for a reason the trace cannot see (a driver, a platform layer, a rule we could not read). Each item says what to do, what to look at, and what each outcome means for our code. You do not need to know how the engine works to do them.
 

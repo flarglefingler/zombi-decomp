@@ -1,5 +1,5 @@
 # Linux: the one file that names this operating system's part of the host (docs/after-finishing/windows-linux-port.md; the
-# layout rule is wave6-platform-layout.md). engine/CMakeLists.txt includes it once, under `elseif(UNIX)` (macOS has taken
+# layout rule is in README.md here). engine/CMakeLists.txt includes it once, under `elseif(UNIX)` (macOS has taken
 # its own branch before). Everything SDL3 does on its own (the window, audio, dialogs, the message box, the text renderer) is
 # Sdl/SdlPlatform.cmake's; this file adds what is Linux's: the folders (XDG) and the benchmark's /proc and getrusage reads.
 # See the document for what was compiled and what was only syntax-checked.

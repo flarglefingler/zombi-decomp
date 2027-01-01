@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The deep hunt for readability problems (docs/after-finishing/cleanup-plan.md, sections 1.2 and 1.3).
+"""The deep hunt for readability problems.
 
 Counts, per area of engine/src, the leftovers of a literal decompile and the other things that make code hard to
 read, and measures how deeply the project's own tools are woven into the game's code:

@@ -740,7 +740,7 @@ int motionOverlapCheck() {
     return failures ? 1 : 0;
 }
 
-// The freeze of the user's live play (a burning zombie's ragdoll body whose box is centred at (-311.32, 113.96, NaN), the
+// The freeze of the maintainer's live play (a burning zombie's ragdoll body whose box is centred at (-311.32, 113.96, NaN), the
 // query of PhysicsBody::ignoreOverlappedBodies): the world has capsules, one at that place and one at the origin, and a box
 // query is made at a centre with a NaN or infinite lane. MPR's loops (box-capsule, 0x91ACF0) never end on it in the exe
 // (every one of its tests is a CMPLEPS / CMPLTPS, false on a NaN, and it has no counter); with deviation 15's guard it

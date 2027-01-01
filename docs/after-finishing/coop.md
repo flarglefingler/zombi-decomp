@@ -1,8 +1,8 @@
 # A co-op campaign
 
-[README.md](README.md) has this folder's rules. Worked out between the user and Claude on 2026-10-17. Nothing is built yet.
+[README.md](README.md) has this folder's rules. This is the first design (2026-10-17); what was built since is on the `coop` branch.
 
-## 1. The idea (the user's)
+## 1. The idea
 
 Friends play the campaign together:
 - the host starts a new game or one of their saves, and the others join;
@@ -30,7 +30,7 @@ Friends play the campaign together:
 - **The Wii U's multiplayer leftovers are King of Zombies.** That mode was one survivor against a zombie "king" on the GamePad, with the survivor shown as an icon.
   - Its remains: `GF+0x84` bit 6, the game flow's multiplayer flag ([../gameplay/flow/campaign.md](../gameplay/flow/campaign.md)); `rabbids_save::Versus`, its scoreboard ([../gameplay/flow/saves.md](../gameplay/flow/saves.md)); `PlayerManager`'s `m_ForceUseNetworkPlayer` model (`engine/src/Rabbids/Player/PlayerManager/PlayerManager.h`); and the HUD_ASYMETRIC and HUD_COMMANDER movies ([../formats/fire.md](../formats/fire.md)).
   - We don't reuse those HUD movies; they belong to a different mode.
-  - The data has **no third-person animations for the player** (the user).
+  - The data has **no third-person animations for the player**.
 - **One area is loaded at a time.** A level state is a `.wog` of many worlds: 45–52 in slot 0 in the documented examples, with the rooms behind doors streamed into slots 1–7. An area change drops every world the new state doesn't name and keeps only the session's kits ([../gameplay/flow/streaming.md](../gameplay/flow/streaming.md) 1, 4).
 - **The dead survivor's zombie.** `rabbids::PlayerZombieSpawner` dresses `Zombie_Actor.obj` in the previous survivor's look and gives it their bag ([../gameplay/flow/death.md](../gameplay/flow/death.md)). It runs "outside network games", so the original already had a network case there. The Wii U also had **friends' zombies** (`Exec_AllowFriendZombies`, the profile's `allowFriendZombies`), which are off on PC.
 - **The next survivor:** a rebirth chooses one through `0x102D8FB0`, after `0x101BB790` copies the rebirth state ([../deviations.md](../deviations.md) T101). Every joining player can be made the same way. Whether the choice is random or cycles through a list is still to check against the "randomly made" goal.

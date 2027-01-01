@@ -899,7 +899,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     if (boxed && !foldViewport) {
         // The uncovered part: the whole back buffer cleared, then the viewport over it. The exe's clear
         // (0x482BB0 -> 0x4828E0, a D3DCOLOR) is set by the gamecode to 0x121212 (K3D_ClearUncoveredScreenSet),
-        // which our ramp pass would brighten to a clear gray; the retail game's bars are BLACK (the user's
+        // which our ramp pass would brighten to a clear gray; the retail game's bars are BLACK (the maintainer's
         // retail observation, 2026-11-14), so they are cleared to black and the traced colour is not
         // used here (docs/deviations.md T313 (2)). Black stays black through the ramp.
         MTLRenderPassDescriptor* const compose = [windowOutput copy];

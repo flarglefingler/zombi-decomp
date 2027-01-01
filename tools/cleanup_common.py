@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared helpers of the facelift tools (docs/after-finishing/cleanup-plan.md, section 7; docs/after-finishing/facelift-tools.md).
+"""Shared helpers of the facelift tools (docs/after-finishing/facelift-tools.md).
 
 Not a command. It holds what the rename map, the rename applier, the file mover, the fingerprint, the doc checker and
 the output-contract tool all need: the repository root, the list of tracked files, C++ identifier tokens that skip

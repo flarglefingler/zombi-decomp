@@ -106,7 +106,7 @@ There are 25,072 unique `.tdt`: 24,935 2D textures (kind 1) and 137 cube maps (k
 
 ### 3.3 Compression samples
 
-The samples are every 25th unique `.tdt` (1,002 files, 116 MiB), every 12th `.geo` (888 files, 85 MiB) and every 40th unique `.son` (244 files, 110 MiB of PCM). Sizes are percent of the unpacked bytes. Decode speed is single-threaded on this Mac, in MB/s of output.
+The samples are every 25th unique `.tdt` (1,002 files, 116 MiB), every 12th `.geo` (888 files, 85 MiB) and every 40th unique `.son` (244 files, 110 MiB of PCM). Sizes are percent of the unpacked bytes. Decode speed is single-threaded on the development Mac, in MB/s of output.
 
 | | retail | LZO1X-1 | LZO1X-999 | zstd 3 | zstd 9 | zstd 19 | zstd 19, one frame per mip level |
 |---|---|---|---|---|---|---|---|
@@ -168,7 +168,7 @@ The PC exe carries the Wii U's top-mip streaming, but it is switched off. Everyt
 - **Other knobs.** The `skipmips[:n]` command-line option (`FUN_005FEA10`, `DAT_00d93db0`) drops the top n levels through tex+0x58 (`FUN_00479A60`). `K3D_TextureLodBias` (`DAT_00d9726c`) is a global sampler LOD bias, applied by `0x54D430` → `0x54D970`. `[V]`
 - **The `.tdt` header**, as `FUN_0054ECD0` reads it: u32 version, u8 format, u8 mip count, **u8 flags** (bit 1 cube, six faces; bit 8 an alternate one-blob path, `FUN_0054E6C0`), u8 unknown, a skipped byte, then a u8 face count when the version is above 1. [../formats/material.md](../formats/material.md) calls the two bytes after the mip count "u16 0"; that line should be corrected in a later commit. `[V]`
 - **The Wii U data, compared read-only.** It is in `references/ZombiU/content/lynfsatest/BinCafe/`. `Mip0_Common_0/1.lin.bfz` hold 7,026 `<texture>.mip0` entries with sequential keys from `0x0F700001`. Those keys are not derived from the `.Cafe.tdt` keys, and neither the `.tdt` nor its reference table names them. How the Wii U maps a texture to its `.mip0` is open; tex+0x5C is the one unexplained `.tex` field. Nothing of the Wii U data is reused.
-- **Footage.** No Wii U footage was checked frame by frame: none is on this machine, and fetching some was outside phase 1's read-only scope. Pop-in versus crossfade stays `[I]` (pop-in) until a capture is examined.
+- **Footage.** No Wii U footage was checked frame by frame: none is on the development machine, and fetching some was outside phase 1's read-only scope. Pop-in versus crossfade stays `[I]` (pop-in) until a capture is examined.
 
 ### 4.1 The second look: the code that would load a held-back level (2026-11-18)
 
@@ -236,7 +236,7 @@ One file: a 16-byte header (magic `ZDPK`, version 1, packed and unpacked sizes) 
 
 - **Header.** The target (`desktop` or `mobile`), the package settings (held-back levels, FLAC, the lossy flag and its quality, the zstd level, whether held-back levels were left out), the texture policy table as it was used (section 6, as text), and the source summary: archive count, total bytes, a SHA-256 over the sorted (archive name, size) list.
 - **Segments.** File name and size.
-- **Archives.** One row per original `.bfz`: its name and its run of entries. With the user's decision (5.4: files, not archives), the archives' raw headers and tables are not kept; the rows keep each key's archives, which is what the exe's per-archive lookup rule needs (section 8).
+- **Archives.** One row per original `.bfz`: its name and its run of entries. With the maintainer's decision (5.4: files, not archives), the archives' raw headers and tables are not kept; the rows keep each key's archives, which is what the exe's per-archive lookup rule needs (section 8).
 - **Entries.** One per archive entry (326,258): key, name, content.
 - **Contents.** One per unique content (174,437): SHA-256 of the original bytes, the original size, the size the reader returns (different for a transformed content), the kind (texture, sound, geometry, video, other), the transform (none, ASTC from BC, lossy sound), the texture class, the `.tdt` format byte as stored, and its run of chunks.
 - **Chunks.** One per stored piece:
@@ -451,7 +451,7 @@ PackReader reader(path pack);  // contentOf(key), readContent, readContentRange,
 
 ## 11. Decisions and open questions
 
-Decided by the user on 2026-11-18:
+Decided by the maintainer on 2026-11-18:
 
 1. **Rebuildable byte for byte** means every original file, not every `.bfz` (5.4).
 2. **astcenc** is installed into a scratch location outside the repository (`~/.cache/zdecomp`), and the tool links it when it finds it (7.1).
@@ -536,7 +536,7 @@ The tests found one real bug before the full run. The reader had gone through th
 | `verify --data` on the mobile pack | **OK**: 149,374 contents byte for byte (all but the BC textures; the 9 uncompressed textures stay as they are), 25,063 textures derived (ASTC from BC: checksums and parse), 326,258 retail entries matched | 29 s |
 | `info` (desktop) | stored per kind: textures 1.72 GiB (0.54 of the original), sound 1.47 (**0.39**: FLAC on all the waves, against the 0.45 of the phase 1 sample), geometry 0.53 (0.48), video 0.66, other 0.05 | |
 
-**Not done** (the user decides when):
+**Not done** (the maintainer decides when):
 
 - the engine-side reader and the residency policy (section 8; the loading half of the held-back levels is written fresh, 4.1);
 - the first-run screen (section 9);
