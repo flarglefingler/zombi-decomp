@@ -77,7 +77,7 @@ Go to **Co-op Campaign → Join a Game**.
 I've tested up to the church and circus area so anything after that may warrant unknown results.
 Depending on ping/latency, you may either have a pleasent time playing or an absolute shitty time, still improving this.
 
-For help or bug reports, message me on Discord (**flarglefingler**). Please include ur build number and any relevant info (such as where it occured, the log if it exists, what exactly happened, if you were hosting, etc)
+For help or bug reports, message me on Discord (**flarglefingler**) or [open an issue on GitHub](https://github.com/flarglefingler/zombi-decomp/issues). Please include ur build number and any relevant info (such as where it occured, the log if it exists, what exactly happened, if you were hosting, etc)
 
 If you turned on **Debug Log**, you'll find the logs here:
 
